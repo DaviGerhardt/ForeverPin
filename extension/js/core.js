@@ -56,7 +56,7 @@
   // ---------- configuracoes ----------
   const defaults = {
     duration: 5,           // segundos de cada imagem
-    fit: 'fit',            // none | fit | fill
+    fit: 'none',           // none (original) | fit | fill
     trackMode: 'above',    // above | fixed
     track: 2,              // trilha usada no modo fixo
     downloads: path.join(os.homedir(), 'Documents', 'ForeverPin'),
@@ -64,6 +64,8 @@
   };
   FP.config = Object.assign({}, defaults, FP.readJSON(FP.paths.config, {}));
   FP.saveConfig = function () { FP.writeJSON(FP.paths.config, FP.config); };
+  // 0.3.0: "Quadro" passou a vir em "Original" por padrao (vale tambem para quem ja tinha instalado)
+  if (!FP.config.fitOriginalDefault) { FP.config.fit = 'none'; FP.config.fitOriginalDefault = true; FP.saveConfig(); }
 
   // ---------- versao ----------
   FP.version = (function () {

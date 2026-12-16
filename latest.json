@@ -1,4 +1,4 @@
 {
-  "version": "0.2.1",
-  "notes": "O que e baixado ao passar o mouse agora vai para um cache temporario que se limpa sozinho (limite de 300 MB). Em Documentos\\ForeverPin fica so o que voce usou. \"Ajustar ao quadro\" foi para o rodape. Sairam a barra de progresso e o check."
+  "version": "0.3.0",
+  "notes": "Novo icone de tachinha. Se voce der Ctrl+Z ou apagar um clipe do ForeverPin, a midia sai do painel Projeto e volta para o cache (nao acumula na pasta). \"Quadro\" agora vem em \"Original\" por padrao."
 }
