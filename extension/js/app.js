@@ -406,10 +406,14 @@
   async function doLogin(id) {
     const st = $('loginStatus');
     st.classList.remove('err');
-    $('btnCancelLogin').hidden = false;
+    $('loginActions').hidden = false;
+    $('btnDoneLogin').hidden = true;
     $('browserBtns').querySelectorAll('button').forEach(function (b) { b.disabled = true; });
     try {
-      await FP.login.start(id, function (t) { st.textContent = t; });
+      await FP.login.start(id, function (t, phase) {
+        st.textContent = t;
+        $('btnDoneLogin').hidden = phase !== 'browser';
+      });
       FP.config.browser = id; FP.saveConfig();
       cachedUser = '';
       setTimeout(function () { $('login').hidden = true; setView('home'); }, 500);
@@ -417,11 +421,12 @@
       if (e.message !== 'cancelado') { st.textContent = e.message; st.classList.add('err'); }
       else st.textContent = '';
     } finally {
-      $('btnCancelLogin').hidden = true;
+      $('loginActions').hidden = true;
       $('browserBtns').querySelectorAll('button').forEach(function (b) { b.disabled = false; });
     }
   }
   $('btnCancelLogin').onclick = function () { FP.login.cancel(); };
+  $('btnDoneLogin').onclick = function () { this.hidden = true; FP.login.finish(); };
   $('btnManual').onclick = function () {
     try {
       FP.login.manual($('manualCookie').value);

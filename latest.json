@@ -1,4 +1,4 @@
 {
-  "version": "0.1.0",
-  "notes": "Primeira versao de teste: feed do Pinterest com a sua conta, busca, pastas, colar link de Pin, filtros (imagens, videos, PNG), arrastar para a timeline e inserir na agulha."
+  "version": "0.1.1",
+  "notes": "Login corrigido: a janela do navegador agora abre normal, entao o login com Google e com QR code funcionam. Entre, feche a janela (ou clique em \"Ja entrei\") e o ForeverPin le a sessao sozinho."
 }

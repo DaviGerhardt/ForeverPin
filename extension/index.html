@@ -80,10 +80,13 @@
         <span class="logo big"><svg><use href="#i-pin"/></svg></span>
         <h1>ForeverPin</h1>
         <p class="muted">Seu feed do Pinterest dentro do Premiere.</p>
-        <p>Vamos abrir uma janela do navegador. Entre na sua conta do Pinterest do jeito que preferir — com o Google também. Quando terminar, a janela fecha sozinha.</p>
+        <p>Vamos abrir uma janela do navegador. Entre na sua conta do Pinterest do jeito que preferir — Google, QR code ou e-mail. Depois é só fechar a janela.</p>
         <div class="browsers" id="browserBtns"></div>
         <p class="status" id="loginStatus"></p>
-        <button class="btn ghost sm" id="btnCancelLogin" hidden>Cancelar</button>
+        <div class="row" id="loginActions" hidden>
+          <button class="btn primary" id="btnDoneLogin" hidden>Já entrei</button>
+          <button class="btn ghost" id="btnCancelLogin">Cancelar</button>
+        </div>
         <details class="alt">
           <summary>Outra forma de entrar</summary>
           <p class="muted small">No seu navegador, com o Pinterest aberto e logado: aperte F12 → Aplicativo (Application) → Cookies → pinterest.com → copie o valor de <code>_pinterest_sess</code> e cole aqui.</p>
