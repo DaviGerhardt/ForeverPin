@@ -1,4 +1,4 @@
 {
-  "version": "0.3.3",
-  "notes": "Corrige a limpeza do Ctrl+Z: depois de uma atualizacao, o Premiere continuava com a parte antiga do plugin na memoria. Agora o painel recarrega essa parte toda vez que abre."
+  "version": "0.3.4",
+  "notes": "Nas configuracoes, um botao abre a pasta das midias usadas. O botao Registro saiu. Atualizacoes agora sao procuradas a cada 10 min e sempre que voce volta a mexer no painel."
 }

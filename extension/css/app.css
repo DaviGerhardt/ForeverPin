@@ -182,6 +182,12 @@ select { padding-right: 4px; }
 .opt input[type=text] { min-width: 0; }
 .opt em { font-style: normal; color: var(--faint); }
 .note { margin: 0; font-size: 11.5px; color: var(--faint); }
+.folder-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: var(--r); border: 1px solid var(--border-2); background: var(--surface-2); text-align: left; transition: background var(--dur), border-color var(--dur); }
+.folder-btn:hover { background: var(--surface-3); }
+.folder-btn svg { width: 20px; height: 20px; color: var(--accent); }
+.folder-btn span { min-width: 0; display: flex; flex-direction: column; }
+.folder-btn b { font-weight: 600; }
+.folder-btn em { font-style: normal; font-size: 11.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
 .about { margin: 0; color: var(--muted); }
 .about-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .account { display: flex; align-items: center; gap: 10px; }

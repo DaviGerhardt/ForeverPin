@@ -537,7 +537,7 @@
 
   // ---------- configuracoes ----------
   function openSettings() {
-    $('setDir').value = FP.config.downloads;
+    $('dirLabel').textContent = FP.config.downloads;
     $('verLabel').textContent = 'v' + FP.version;
     paintAccount();
     $('scrim').hidden = false;
@@ -559,7 +559,6 @@
   $('btnSettings').onclick = openSettings;
   $('btnCloseSettings').onclick = closeSettings;
   $('scrim').onclick = closeSettings;
-  $('setDir').onchange = function () { if (this.value.trim()) { FP.config.downloads = this.value.trim(); FP.saveConfig(); } };
   $('btnOpenDir').onclick = function () { FP.openFolder(FP.config.downloads); };
   $('btnLogout').onclick = function () {
     FP.login.clearSession();
@@ -583,6 +582,7 @@
       pending = info;
       const pill = $('updatePill');
       if (info) {
+        if (!manual) FP.log('atualizacao automatica: achou v' + info.version);
         if (pill.hidden && !manual) toast('Nova versão do ForeverPin disponível (v' + info.version + ').', 'ok');
         pill.hidden = false;
         pill.querySelector('span').textContent = 'v' + info.version;
@@ -595,6 +595,7 @@
       }
     } catch (e) {
       if (manual) st.textContent = 'Não consegui verificar (' + e.message + ').';
+      else FP.log('atualizacao automatica: falhou', e.message);
     }
   }
   function openUpdate() {
@@ -608,10 +609,6 @@
   }
   $('updatePill').onclick = openUpdate;
   $('btnCheckUpdate').onclick = function () { checkUpdate(true); };
-  $('btnLog').onclick = function () {
-    FP.log('registro aberto');
-    try { FP.node.cp.spawn('notepad.exe', [FP.paths.log], { detached: true, stdio: 'ignore' }).unref(); } catch (e) {}
-  };
   $('btnUpdLater').onclick = function () { $('updModal').hidden = true; };
   $('btnUpdNow').onclick = async function () {
     const pr = $('updProgress');
@@ -638,14 +635,19 @@
   if (FP.login.isLogged()) setView('home');
   else { buildCols(); showLogin(); }
   // atualizacao: ao abrir, a cada 30 min e quando voce volta para o Premiere
+  // (o GitHub permite 60 consultas por hora; aqui sao no maximo ~10)
   let lastCheck = 0;
   function autoCheck() { lastCheck = Date.now(); checkUpdate(false); }
+  function checkIfStale() { if (Date.now() - lastCheck > 3 * 60 * 1000) autoCheck(); }
   FP.log('painel aberto, v' + FP.version);
   FP.host('fp_ping').then(function (r) { FP.log('host.jsx recarregado:', FP.hostLoad, '| Premiere', r.ok ? r.value : r.error); });
   setTimeout(autoCheck, 3000);
-  setInterval(autoCheck, 30 * 60 * 1000);
-  window.addEventListener('focus', function () { if (Date.now() - lastCheck > 5 * 60 * 1000) autoCheck(); });
+  setInterval(autoCheck, 10 * 60 * 1000);
+  // voltou a mexer no painel: confere se faz mais de 3 min
+  document.addEventListener('mouseenter', checkIfStale);
+  document.addEventListener('pointerdown', checkIfStale, true);
+  window.addEventListener('focus', checkIfStale);
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && Date.now() - lastCheck > 5 * 60 * 1000) autoCheck();
+    if (!document.hidden) checkIfStale();
   });
 })();

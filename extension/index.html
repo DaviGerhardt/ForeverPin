@@ -120,15 +120,15 @@
       <div class="sheet-head"><h2>Configurações</h2><button class="ib" id="btnCloseSettings"><svg><use href="#i-x"/></svg></button></div>
       <div class="sheet-body">
         <div class="group">
-          <h3>Arquivos</h3>
-          <label class="opt col"><span>Pasta das mídias usadas</span><span class="row"><input type="text" id="setDir"><button class="ib" id="btnOpenDir" title="Abrir pasta"><svg><use href="#i-folder"/></svg></button></span></label>
+          <h3>Mídias</h3>
+          <button class="folder-btn" id="btnOpenDir"><svg><use href="#i-folder"/></svg><span><b>Pasta das mídias usadas</b><em id="dirLabel"></em></span></button>
         </div>
         <div class="group">
           <h3>Conta</h3>
           <div class="account"><span class="avatar" id="accAvatar"></span><span class="acc-name" id="accName">Conectado</span><button class="btn sm danger" id="btnLogout">Sair</button></div>
         </div>
         <div class="group">
-          <div class="about-row"><p class="about">ForeverPin <b id="verLabel"></b> · by revmpt</p><span class="row"><button class="btn sm ghost" id="btnLog" title="Abre o registro de diagnóstico">Registro</button><button class="btn sm" id="btnCheckUpdate">Atualizar</button></span></div>
+          <div class="about-row"><p class="about">ForeverPin <b id="verLabel"></b> · by revmpt</p><button class="btn sm" id="btnCheckUpdate">Atualizar</button></div>
           <p class="note" id="updStatus"></p>
         </div>
       </div>
