@@ -1,0 +1,51 @@
+name: Publicar versao
+
+on:
+  push:
+    branches: [main]
+    paths: ['extension/**', 'release/**', 'latest.json', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir o codigo do painel
+        run: for f in extension/js/*.js; do node --check "$f"; done
+
+      - name: Montar o ForeverPin
+        id: build
+        run: ./release/build.sh
+
+      - name: Publicar a versao (Releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.build.outputs.version }}
+        run: |
+          tag="v$VER"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "A versao $tag ja existe. Para publicar, aumente a versao no manifest e no latest.json."
+            exit 0
+          fi
+          notes=$(python3 -c 'import json;print(json.load(open("latest.json"))["notes"])')
+          cat > notes.md <<NOTES
+          $notes
+
+          ### Como instalar
+          Baixe o **ForeverPin-v$VER.zip** aqui embaixo, em *Assets*, extraia e de dois cliques no **Instalar.bat**.
+          Depois abra o Premiere: **Janela > Extensoes > ForeverPin**.
+
+          Ja tem o ForeverPin? Ele se atualiza sozinho: clique no aviso no topo do painel.
+
+          by revmpt
+          NOTES
+          gh release create "$tag" "out/ForeverPin-v$VER.zip" --title "ForeverPin $VER" --notes-file notes.md

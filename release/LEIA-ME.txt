@@ -1,0 +1,33 @@
+ForeverPin - seu feed do Pinterest dentro do Premiere Pro
+by revmpt
+
+INSTALAR (so na primeira vez)
+1. Feche o Premiere.
+2. De dois cliques em Instalar.bat.
+3. Abra o Premiere: Janela > Extensoes > ForeverPin.
+
+Prefere instalar na mao?
+- Copie a pasta "ForeverPin" para:
+  %APPDATA%\Adobe\CEP\extensions\
+- E rode uma vez no Prompt de Comando (libera plugins nao assinados):
+  reg add "HKCU\Software\Adobe\CSXS.12" /v PlayerDebugMode /t REG_SZ /d 1 /f
+  (repita trocando 12 por 11 e 13)
+
+ATUALIZAR
+O ForeverPin procura versoes novas sozinho. Quando aparecer o aviso no topo
+do painel, clique em "Atualizar". Nao precisa rodar o Instalar.bat de novo.
+
+ENTRAR NA CONTA
+Clique em "Entrar com o Opera GX" (ou Edge/Chrome). Uma janela abre no
+Pinterest: entre como preferir, com o Google tambem. Ela fecha sozinha.
+
+USAR
+- Arraste uma imagem/video para a timeline (aparece um check quando esta pronto).
+- Botao direito (ou o +) insere na agulha, na trilha escolhida no rodape.
+- Cole um link de Pin na busca para abrir direto.
+
+DESINSTALAR
+Rode Desinstalar.bat.
+
+Algo deu errado? Com o painel aberto, acesse no navegador:
+http://localhost:8095  (console do painel, para ver erros)

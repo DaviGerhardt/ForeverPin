@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>ForeverPin</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  </svg>
+
+  <div class="app" id="app">
+    <!-- topo -->
+    <header class="top">
+      <div class="brand"><span class="logo"><svg><use href="#i-pin"/></svg></span><span>ForeverPin</span></div>
+      <nav class="seg" id="tabs">
+        <button class="on" data-tab="home">Para você</button>
+        <button data-tab="boards">Pastas</button>
+      </nav>
+      <div class="top-actions">
+        <button class="pill" id="updatePill" hidden><svg><use href="#i-down"/></svg><span></span></button>
+        <button class="ib" id="btnRefresh" title="Recarregar feed"><svg><use href="#i-refresh"/></svg></button>
+        <button class="ib" id="btnSettings" title="Configurações"><svg><use href="#i-gear"/></svg></button>
+      </div>
+    </header>
+
+    <!-- busca -->
+    <div class="bar">
+      <button class="ib sm" id="btnBack" title="Voltar" hidden><svg><use href="#i-back"/></svg></button>
+      <label class="search">
+        <svg><use href="#i-search"/></svg>
+        <input id="q" type="text" placeholder="Buscar no Pinterest ou colar link de um Pin" spellcheck="false" autocomplete="off">
+        <button class="ib xs" id="btnClear" title="Limpar" hidden><svg><use href="#i-x"/></svg></button>
+      </label>
+    </div>
+    <div class="chips" id="chips">
+      <button data-f="all" class="on">Tudo</button>
+      <button data-f="image">Imagens</button>
+      <button data-f="video">Vídeos</button>
+      <button data-f="png" title="Arquivos PNG — geralmente com fundo transparente">PNG</button>
+      <span class="crumb" id="crumb"></span>
+    </div>
+
+    <!-- conteudo -->
+    <main class="feed" id="feed">
+      <div class="cols" id="cols"></div>
+      <div class="boards" id="boardsGrid" hidden></div>
+      <div class="empty" id="empty" hidden></div>
+      <div class="loader" id="loader" hidden><span></span><span></span><span></span></div>
+    </main>
+
+    <!-- rodape: onde inserir -->
+    <footer class="foot">
+      <label class="field">
+        <span>Inserir em</span>
+        <select id="selTrack"></select>
+      </label>
+      <label class="field">
+        <span>Imagem</span>
+        <span class="stepper"><button id="durMinus">−</button><b id="durVal">5 s</b><button id="durPlus">+</button></span>
+      </label>
+      <span class="hint">Arraste para a timeline · botão direito insere na agulha</span>
+    </footer>
+
+    <!-- login -->
+    <section class="screen" id="login" hidden>
+      <div class="login-card">
+        <span class="logo big"><svg><use href="#i-pin"/></svg></span>
+        <h1>ForeverPin</h1>
+        <p class="muted">Seu feed do Pinterest dentro do Premiere.</p>
+        <p>Vamos abrir uma janela do navegador. Entre na sua conta do Pinterest do jeito que preferir — com o Google também. Quando terminar, a janela fecha sozinha.</p>
+        <div class="browsers" id="browserBtns"></div>
+        <p class="status" id="loginStatus"></p>
+        <button class="btn ghost sm" id="btnCancelLogin" hidden>Cancelar</button>
+        <details class="alt">
+          <summary>Outra forma de entrar</summary>
+          <p class="muted small">No seu navegador, com o Pinterest aberto e logado: aperte F12 → Aplicativo (Application) → Cookies → pinterest.com → copie o valor de <code>_pinterest_sess</code> e cole aqui.</p>
+          <div class="row"><input id="manualCookie" type="password" placeholder="valor de _pinterest_sess"><button class="btn" id="btnManual">Entrar</button></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- configuracoes -->
+    <div class="scrim" id="scrim" hidden></div>
+    <aside class="sheet" id="settings" aria-hidden="true">
+      <div class="sheet-head"><h2>Configurações</h2><button class="ib" id="btnCloseSettings"><svg><use href="#i-x"/></svg></button></div>
+      <div class="sheet-body">
+        <div class="group">
+          <h3>Timeline</h3>
+          <label class="opt"><span>Duração das imagens</span><span class="row"><input type="number" id="setDur" min="0.5" max="60" step="0.5"><em>s</em></span></label>
+          <label class="opt"><span>Ajustar ao quadro</span>
+            <select id="setFit"><option value="fit">Caber (mostra tudo)</option><option value="fill">Preencher (corta as bordas)</option><option value="none">Não ajustar</option></select>
+          </label>
+          <p class="note">Se no Premiere estiver ligado “Ajustar ao tamanho do quadro” por padrão, deixe aqui em “Não ajustar”.</p>
+        </div>
+        <div class="group">
+          <h3>Arquivos</h3>
+          <label class="opt col"><span>Pasta dos downloads</span><span class="row"><input type="text" id="setDir"><button class="ib" id="btnOpenDir" title="Abrir pasta"><svg><use href="#i-folder"/></svg></button></span></label>
+        </div>
+        <div class="group">
+          <h3>Conta</h3>
+          <label class="opt"><span>Navegador do login</span><select id="setBrowser"></select></label>
+          <label class="opt"><span>Usuário (para as Pastas)</span><input type="text" id="setUser" placeholder="automático"></label>
+          <button class="btn danger" id="btnLogout">Sair da conta</button>
+        </div>
+        <div class="group">
+          <h3>Sobre</h3>
+          <p class="about">ForeverPin <b id="verLabel"></b> · by revmpt</p>
+          <p class="note" id="updStatus"></p>
+          <button class="btn" id="btnCheckUpdate">Procurar atualização</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- atualizacao -->
+    <div class="modal" id="updModal" hidden>
+      <div class="modal-card">
+        <h2 id="updTitle"></h2>
+        <div class="notes" id="updNotes"></div>
+        <p class="status" id="updProgress"></p>
+        <div class="row end"><button class="btn ghost" id="btnUpdLater">Depois</button><button class="btn primary" id="btnUpdNow">Atualizar</button></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/login.js"></script>
+  <script src="js/pinterest.js"></script>
+  <script src="js/media.js"></script>
+  <script src="js/updater.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
