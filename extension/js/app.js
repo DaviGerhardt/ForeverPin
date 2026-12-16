@@ -96,8 +96,7 @@
       '<img alt="" decoding="async">' +
       '<div class="ov"></div>' +
       (it.isVideo ? '<span class="tag">' + svg('i-play') + (it.duration ? fmtDur(it.duration) : 'Vídeo') + '</span>' : (it.png ? '<span class="tag">PNG</span>' : '')) +
-      '<div class="title"></div>' +
-      '<div class="prog"></div>';
+      '<div class="title"></div>';
     const img = el.querySelector('img');
     img.dataset.src = it.thumb;
     img.onload = function () { img.classList.add('ok'); };
@@ -111,13 +110,11 @@
     el.addEventListener('mouseleave', function () { clearTimeout(hoverTimer); });
 
     el.addEventListener('dragstart', function (ev) {
-      if (!FP.media.ready(it)) {
+      if (!FP.media.dragData(ev, it)) {
         ev.preventDefault();
         prefetch(it, el).then(function () { toast('Pronto — pode arrastar.', 'ok'); }).catch(function () {});
         toast(it.isVideo ? 'Baixando o vídeo… arraste de novo em um instante' : 'Baixando… arraste de novo em um instante');
-        return;
       }
-      FP.media.dragData(ev, it);
     });
 
     el.addEventListener('dblclick', function (ev) { ev.preventDefault(); insert(it, el); });
@@ -131,16 +128,12 @@
   }
 
   function prefetch(it, el) {
-    const bar = el.querySelector('.prog');
     el.classList.add('busy');
-    return FP.media.fetch(it, function (got, total) {
-      if (total) bar.style.width = Math.round(got * 100 / total) + '%';
-    }).catch(function (e) {
+    return FP.media.fetch(it).catch(function (e) {
       toast('Não consegui baixar: ' + e.message, 'err');
       throw e;
     }).finally(function () {
       el.classList.remove('busy');
-      bar.style.width = '0';
     });
   }
 
@@ -434,7 +427,9 @@
     }
     sel.value = FP.config.trackMode === 'fixed' ? 'fixed:' + FP.config.track : 'above';
     $('durVal').textContent = String(FP.config.duration).replace('.', ',') + ' s';
+    $('selFit').value = FP.config.fit;
   }
+  $('selFit').onchange = function () { FP.config.fit = this.value; FP.saveConfig(); };
   $('selTrack').onchange = function () {
     const v = this.value;
     if (v === 'above') FP.config.trackMode = 'above';
@@ -523,7 +518,6 @@
 
   // ---------- configuracoes ----------
   function openSettings() {
-    $('setFit').value = FP.config.fit;
     $('setDir').value = FP.config.downloads;
     $('verLabel').textContent = 'v' + FP.version;
     paintAccount();
@@ -546,7 +540,6 @@
   $('btnSettings').onclick = openSettings;
   $('btnCloseSettings').onclick = closeSettings;
   $('scrim').onclick = closeSettings;
-  $('setFit').onchange = function () { FP.config.fit = this.value; FP.saveConfig(); };
   $('setDir').onchange = function () { if (this.value.trim()) { FP.config.downloads = this.value.trim(); FP.saveConfig(); } };
   $('btnOpenDir').onclick = function () { FP.openFolder(FP.config.downloads); };
   $('btnLogout').onclick = function () {

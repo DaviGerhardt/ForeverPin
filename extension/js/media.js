@@ -1,49 +1,89 @@
 // ForeverPin - by revmpt
-// Baixa a midia em alta resolucao (com cache) e manda para a timeline.
+// Midia em duas pastas:
+// - cache temporario: o que e baixado adiantado (mouse em cima). Tem limite e se limpa sozinho.
+// - pasta permanente (Documentos\ForeverPin): so o que voce usou (dois cliques ou arrastar).
+//   Nunca e apagada sozinha, porque o projeto do Premiere aponta para esses arquivos.
 (function () {
   'use strict';
   const FP = window.FP;
   const { fs, path } = FP.node;
 
-  const jobs = {}; // id -> Promise<arquivo>
+  const CACHE_MAX = 300 * 1024 * 1024; // 300 MB
+  const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  const jobs = {}; // id -> Promise<arquivo no cache>
 
   function ext(item) {
     if (item.isVideo) return '.mp4';
     const m = /\.(jpe?g|png|gif|webp)(\?|$)/i.exec(item.full);
     return m ? '.' + m[1].toLowerCase().replace('jpeg', 'jpg') : '.jpg';
   }
+  function name(item) { return 'pin-' + item.id + ext(item); }
+  function cacheFile(item) { return path.join(FP.paths.cache, name(item)); }
+  function keptFile(item) { return path.join(FP.config.downloads, name(item)); }
 
-  function fileFor(item) {
-    return path.join(FP.config.downloads, 'pin-' + item.id + ext(item));
+  function has(file) { try { return fs.statSync(file).size > 0; } catch (e) { return false; } }
+  function ready(item) { return has(keptFile(item)) || has(cacheFile(item)); }
+
+  // ---------- limpeza do cache ----------
+  let pruneTimer = 0;
+  function prune() {
+    clearTimeout(pruneTimer);
+    pruneTimer = setTimeout(function () {
+      try {
+        const now = Date.now();
+        const files = fs.readdirSync(FP.paths.cache).map(function (n) {
+          const p = path.join(FP.paths.cache, n);
+          try { const st = fs.statSync(p); return { p: p, size: st.size, t: st.mtimeMs, part: /\.part$/.test(n) }; } catch (e) { return null; }
+        }).filter(Boolean);
+        // restos de downloads interrompidos
+        files.filter(function (f) { return f.part && now - f.t > 10 * 60 * 1000; })
+          .forEach(function (f) { try { fs.unlinkSync(f.p); } catch (e) {} });
+        const live = files.filter(function (f) { return !f.part; }).sort(function (a, b) { return a.t - b.t; });
+        let total = live.reduce(function (s, f) { return s + f.size; }, 0);
+        for (const f of live) {
+          if (total <= CACHE_MAX) break;
+          try { fs.unlinkSync(f.p); total -= f.size; } catch (e) {}
+        }
+      } catch (e) {}
+    }, 1500);
   }
 
-  function ready(item) {
-    try { return fs.statSync(fileFor(item)).size > 0; } catch (e) { return false; }
-  }
-
-  function fetch(item, onProgress) {
-    const file = fileFor(item);
-    if (ready(item)) return Promise.resolve(file);
+  // Baixa para o cache (ou devolve o que ja existe).
+  function fetch(item) {
+    if (has(keptFile(item))) return Promise.resolve(keptFile(item));
+    const file = cacheFile(item);
+    if (has(file)) return Promise.resolve(file);
     if (jobs[item.id]) return jobs[item.id];
-    // pin de video sem MP4 direto (so streaming) cai aqui como imagem: usa a capa
-    FP.mkdirp(FP.config.downloads);
+    FP.mkdirp(FP.paths.cache);
+    // pin de video sem MP4 direto (so streaming) chega aqui como imagem: usa a capa
     const url = item.isVideo ? item.videoUrl : item.full;
-    const p = FP.download(url, file, onProgress, {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      'Referer': 'https://www.pinterest.com/',
-    }).catch(function (e) {
+    const headers = { 'User-Agent': UA, 'Referer': 'https://www.pinterest.com/' };
+    const p = FP.download(url, file, null, headers).catch(function (e) {
       // se o original nao existir, tenta a versao 736x
-      if (!item.isVideo && /\/originals\//.test(url)) {
-        return FP.download(url.replace('/originals/', '/736x/'), file, onProgress);
-      }
+      if (!item.isVideo && /\/originals\//.test(url)) return FP.download(url.replace('/originals/', '/736x/'), file, null, headers);
       throw e;
-    }).finally(function () { delete jobs[item.id]; });
+    }).then(function (f) { prune(); return f; })
+      .finally(function () { delete jobs[item.id]; });
     jobs[item.id] = p;
     return p;
   }
 
+  // Leva do cache para a pasta permanente (instantaneo: o arquivo ja esta no PC).
+  function keep(item) {
+    const kept = keptFile(item);
+    if (has(kept)) return kept;
+    const cached = cacheFile(item);
+    if (!has(cached)) return null;
+    FP.mkdirp(FP.config.downloads);
+    try { fs.renameSync(cached, kept); }
+    catch (e) { fs.copyFileSync(cached, kept); try { fs.unlinkSync(cached); } catch (x) {} }
+    return kept;
+  }
+
   async function insert(item) {
-    const file = await fetch(item);
+    await fetch(item);
+    const file = keep(item);
+    if (!file) throw new Error('Nao consegui salvar o arquivo.');
     const c = FP.config;
     const r = await FP.host('fp_insert', [
       file, item.isVideo ? '1' : '0', c.trackMode, c.track, c.duration, c.fit, item.width, item.height,
@@ -53,14 +93,21 @@
   }
 
   // Arrastar: o CEP entrega o arquivo ao Premiere pelo tipo especial abaixo.
+  // Devolve false se o arquivo ainda nao foi baixado.
   function dragData(ev, item) {
-    const file = fileFor(item);
+    let file;
+    try { file = keep(item); } catch (e) { file = null; }
+    if (!file) return false;
     const dt = ev.dataTransfer;
     dt.effectAllowed = 'copy';
     dt.setData('com.adobe.cep.dnd.file.0', file);
     dt.setData('text/uri-list', 'file:///' + file.replace(/\\/g, '/'));
     dt.setData('text/plain', file);
+    return true;
   }
 
-  FP.media = { fetch, insert, ready, fileFor, dragData };
+  FP.mkdirp(FP.paths.cache);
+  prune();
+
+  FP.media = { fetch, insert, ready, dragData, prune };
 })();

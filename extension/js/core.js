@@ -25,6 +25,7 @@
     profile: path.join(dataDir, 'navegador'),
     backup: path.join(dataDir, 'backup'),
     temp: path.join(os.tmpdir(), 'ForeverPin'),
+    cache: path.join(proc.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'ForeverPin', 'cache'),
     extension: extensionDir(),
   };
 

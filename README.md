@@ -27,7 +27,7 @@ aparece um aviso no topo; um clique baixa, confere o SHA-256, guarda backup da v
 | Importar e colocar na timeline (ExtendScript) | `extension/jsx/host.jsx` |
 | Atualização automática | `extension/js/updater.js` |
 
-Dados locais ficam em `%APPDATA%\ForeverPin` (configurações, sessão, perfil do navegador) e as mídias em `Documentos\ForeverPin`.
+Dados locais ficam em `%APPDATA%\ForeverPin` (configurações, sessão, perfil do navegador). O que é baixado ao passar o mouse vai para um cache em `%LOCALAPPDATA%\ForeverPin\cache`, que se limpa sozinho (até 300 MB); só o que você usa (dois cliques ou arrastar) vai para `Documentos\ForeverPin`.
 
 ## Publicar uma versão
 Aumente a versão em `extension/CSXS/manifest.xml` (os dois `Version`) e em `latest.json` (com as novidades) e faça push na `main`.
