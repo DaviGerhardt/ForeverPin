@@ -1,4 +1,4 @@
 {
-  "version": "0.1.1",
-  "notes": "Login corrigido: a janela do navegador agora abre normal, entao o login com Google e com QR code funcionam. Entre, feche a janela (ou clique em \"Ja entrei\") e o ForeverPin le a sessao sozinho."
+  "version": "0.1.2",
+  "notes": "Corrigido o erro \"listener argument\" que impedia o feed (e a atualizacao automatica) de funcionar. O login agora e detectado sozinho, sem precisar clicar em \"Ja entrei\". A leitura da sessao usa o Opera escondido de verdade."
 }

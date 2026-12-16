@@ -79,18 +79,50 @@
 
   function profileArg() { return '--user-data-dir=' + FP.paths.profile; }
 
-  // PIDs dos processos do navegador que usam o perfil do ForeverPin.
-  function profilePids() {
+  // Processos do navegador que usam o perfil do ForeverPin: [{ pid, title }] (null se nao deu para ver).
+  function profileProcs() {
     return new Promise(function (resolve) {
       const needle = FP.paths.profile.replace(/'/g, "''");
-      const ps = "$n='" + needle + "'; Get-CimInstance Win32_Process -Filter \"Name like '%.exe'\" | " +
-        "Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.Contains($n) } | ForEach-Object { $_.ProcessId }";
+      const ps = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $n='" + needle + "'; " +
+        "$ids = @(Get-CimInstance Win32_Process -Filter \"Name like '%.exe'\" | " +
+        "Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.Contains($n) } | ForEach-Object { $_.ProcessId }); " +
+        "foreach ($i in $ids) { $p = Get-Process -Id $i -ErrorAction SilentlyContinue; if ($p) { \"$i`t$($p.MainWindowTitle)\" } }";
       cp.execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { windowsHide: true, timeout: 15000 },
         function (err, out) {
           if (err) { resolve(null); return; }
-          resolve(String(out || '').split(/\s+/).map(Number).filter(function (n) { return n > 0; }));
+          resolve(String(out || '').split(/\r?\n/).map(function (line) {
+            const t = line.indexOf('\t');
+            return { pid: Number(t < 0 ? line : line.slice(0, t)), title: t < 0 ? '' : line.slice(t + 1).trim() };
+          }).filter(function (x) { return x.pid > 0; }));
         });
     });
+  }
+  async function profilePids() {
+    const l = await profileProcs();
+    return l && l.map(function (x) { return x.pid; });
+  }
+
+  // Titulo de janela que indica que o login terminou (Pinterest aberto, fora das telas de entrar).
+  function loggedTitle(t) {
+    return /pinterest/i.test(t) && !/(login|log in|entrar|sign|cadastr|google|conta|account|criar)/i.test(t);
+  }
+
+  // Opera e Opera GX: o opera.exe da pasta principal e so um "lancador" que ignora alguns
+  // parametros; o navegador de verdade fica numa subpasta com o numero da versao.
+  function realExe(b) {
+    if (!/^opera/.test(b.id)) return b.exe;
+    try {
+      const dir = path.dirname(b.exe);
+      const vers = fs.readdirSync(dir).filter(function (d) {
+        return /^\d+(\.\d+)+$/.test(d) && exists(path.join(dir, d, 'opera.exe'));
+      }).sort(function (x, y) {
+        const a = x.split('.').map(Number), c = y.split('.').map(Number);
+        for (let i = 0; i < Math.max(a.length, c.length); i++) { const d = (a[i] || 0) - (c[i] || 0); if (d) return d; }
+        return 0;
+      });
+      if (vers.length) return path.join(dir, vers[vers.length - 1], 'opera.exe');
+    } catch (e) {}
+    return b.exe;
   }
 
   function taskkill(pids, force) {
@@ -140,7 +172,7 @@
     for (const extra of modes) {
       if (job.cancelled) throw new Error('cancelado');
       try { fs.unlinkSync(portFile); } catch (e) {}
-      const child = cp.spawn(b.exe, [profileArg(), '--remote-debugging-port=0', '--remote-allow-origins=*',
+      const child = cp.spawn(realExe(b), [profileArg(), '--remote-debugging-port=0', '--remote-allow-origins=*',
         '--no-first-run', '--no-default-browser-check'].concat(extra, ['about:blank']), { detached: true, stdio: 'ignore' });
       child.on('error', function () {});
       child.unref();
@@ -204,38 +236,58 @@
       } catch (e) { if (job.cancelled) throw new Error('cancelado'); }
     }
 
-    // Fase 1: navegador NORMAL (sem modo de conexao), para o Google aceitar o login.
+    for (let tries = 0; tries < 3; tries++) {
+      const how = await browserPhase(b, job, onStatus, tries > 0);
+      if (how === 'timeout') { await closeProfileBrowser(); current = null; throw new Error('O tempo para entrar acabou. Tente de novo.'); }
+
+      onStatus(how === 'title' ? 'Login detectado! Lendo a sessão…' : 'Lendo a sessão…', 'reading');
+      await closeProfileBrowser();
+      if (job.cancelled) throw new Error('cancelado');
+      const s = await readSession(b, job);
+      if (s) {
+        saveSession(s);
+        current = null;
+        onStatus('Pronto! Conectado.', 'reading');
+        return s;
+      }
+      // ainda nao estava logado: abre a janela de novo para terminar
+    }
+    current = null;
+    throw new Error('Nao encontrei o login do Pinterest. Clique em entrar de novo e termine o login antes de fechar a janela.');
+  }
+
+  // Fase 1: navegador NORMAL (sem modo de conexao), para o Google aceitar o login.
+  // Resolve com 'title' (detectou o login), 'closed' (voce fechou), 'manual' ("Ja entrei") ou 'timeout'.
+  async function browserPhase(b, job, onStatus, again) {
+    job.manualDone = false;
     onStatus('Abrindo o ' + b.name + '…', 'browser');
     const child = cp.spawn(b.exe, [profileArg(), '--no-first-run', '--no-default-browser-check', '--new-window', LOGIN_URL],
       { detached: true, stdio: 'ignore' });
     child.on('error', function () {});
     child.unref();
-    onStatus('Entre no Pinterest na janela que abriu (Google, QR code ou e-mail). Depois feche a janela ou clique em “Já entrei”.', 'browser');
+    onStatus((again ? 'Parece que o login nao terminou. ' : '') +
+      'Entre no Pinterest na janela que abriu (Google, QR code ou e-mail). O ForeverPin percebe sozinho quando terminar.', 'browser');
 
-    // espera: voce fechar a janela, clicar em "Ja entrei", cancelar, ou 20 min
-    let seen = false;
-    const deadline = Date.now() + 20 * 60 * 1000;
-    while (!job.cancelled && !job.manualDone && Date.now() < deadline) {
-      await new Promise(function (r) { job.wake = r; setTimeout(r, 2500); });
+    let seen = false, hits = 0;
+    const started = Date.now();
+    const deadline = started + 20 * 60 * 1000;
+    while (Date.now() < deadline) {
+      await new Promise(function (r) { job.wake = r; setTimeout(r, 2000); });
       job.wake = null;
-      if (job.cancelled || job.manualDone) break;
-      const pids = await profilePids();
-      if (pids === null) continue;        // nao deu para verificar; espera o botao
-      if (pids.length) seen = true;
-      else if (seen) break;               // a janela foi fechada
+      if (job.cancelled) { await closeProfileBrowser(); throw new Error('cancelado'); }
+      if (job.manualDone) return 'manual';
+      const procs = await profileProcs();
+      if (job.cancelled) { await closeProfileBrowser(); throw new Error('cancelado'); }
+      if (job.manualDone) return 'manual';
+      if (procs === null) continue;                 // nao deu para verificar; espera o botao
+      if (!procs.length) { if (seen) return 'closed'; continue; }
+      seen = true;
+      // o titulo da janela vira "Pinterest" quando o login termina (2 leituras seguidas, para ter certeza)
+      const ok = Date.now() - started > 5000 && procs.some(function (x) { return loggedTitle(x.title); });
+      hits = ok ? hits + 1 : 0;
+      if (hits >= 2) return 'title';
     }
-    if (job.cancelled) { await closeProfileBrowser(); throw new Error('cancelado'); }
-    if (!job.manualDone && Date.now() >= deadline) { await closeProfileBrowser(); current = null; throw new Error('O tempo para entrar acabou. Tente de novo.'); }
-
-    // Fase 2: le a sessao com a janela ja fechada
-    onStatus('Lendo a sessão…', 'reading');
-    await closeProfileBrowser();
-    const s = await readSession(b, job);
-    current = null;
-    if (!s) throw new Error('Nao encontrei o login do Pinterest. Clique em entrar de novo, faca o login e so depois feche a janela.');
-    saveSession(s);
-    onStatus('Pronto! Conectado.', 'reading');
-    return s;
+    return 'timeout';
   }
 
   // Plano C: colar o valor do cookie _pinterest_sess copiado do navegador.

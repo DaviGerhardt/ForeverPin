@@ -75,6 +75,15 @@
   })();
 
   // ---------- HTTP (Node, sem CORS) ----------
+  // O URL do painel e o do navegador, nao o do Node: por isso montamos as opcoes na mao.
+  function reqOpts(link, extra) {
+    const u = new URL(link);
+    return Object.assign({
+      protocol: u.protocol, hostname: u.hostname, port: u.port || undefined,
+      path: u.pathname + u.search,
+    }, extra);
+  }
+
   // opts: { headers, timeout, maxRedirects, onHeaders(res) } -> { status, headers, body(Buffer), url }
   FP.request = function (url, opts) {
     opts = opts || {};
@@ -82,7 +91,7 @@
     return new Promise(function (resolve, reject) {
       const u = new URL(url);
       const lib = u.protocol === 'http:' ? http : https;
-      const req = lib.request(u, { method: opts.method || 'GET', headers: opts.headers || {} }, function (res) {
+      const req = lib.request(reqOpts(url, { method: opts.method || 'GET', headers: opts.headers || {} }), function (res) {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && max > 0) {
           res.resume();
           const next = new URL(res.headers.location, url).toString();
@@ -116,7 +125,7 @@
       function go(link, left) {
         const u = new URL(link);
         const lib = u.protocol === 'http:' ? http : https;
-        const req = lib.get(u, { headers: headers || { 'User-Agent': 'ForeverPin/' + FP.version } }, function (res) {
+        const req = lib.get(reqOpts(link, { headers: headers || { 'User-Agent': 'ForeverPin/' + FP.version } }), function (res) {
           if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && left > 0) {
             res.resume();
             go(new URL(res.headers.location, link).toString(), left - 1);
