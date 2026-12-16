@@ -89,16 +89,14 @@
 
   function makeTile(it) {
     const el = document.createElement('div');
-    el.className = 'tile' + (FP.media.ready(it) ? ' has' : '');
+    el.className = 'tile';
     el.draggable = true;
     el.style.aspectRatio = '1 / ' + Math.min(Math.max(it.ratio, 0.4), 2.6).toFixed(4);
     el.innerHTML =
       '<img alt="" decoding="async">' +
       '<div class="ov"></div>' +
       (it.isVideo ? '<span class="tag">' + svg('i-play') + (it.duration ? fmtDur(it.duration) : 'Vídeo') + '</span>' : (it.png ? '<span class="tag">PNG</span>' : '')) +
-      '<span class="ready" title="Pronto para arrastar">' + svg('i-check') + '</span>' +
       '<div class="title"></div>' +
-      '<button class="add" title="Inserir na agulha">' + svg('i-plus') + '</button>' +
       '<div class="prog"></div>';
     const img = el.querySelector('img');
     img.dataset.src = it.thumb;
@@ -115,15 +113,15 @@
     el.addEventListener('dragstart', function (ev) {
       if (!FP.media.ready(it)) {
         ev.preventDefault();
-        prefetch(it, el).then(function () { toast('Pronto — pode arrastar.', 'ok'); });
-        toast(it.isVideo ? 'Baixando o vídeo… arraste de novo quando aparecer o ✓' : 'Baixando… arraste de novo em um instante');
+        prefetch(it, el).then(function () { toast('Pronto — pode arrastar.', 'ok'); }).catch(function () {});
+        toast(it.isVideo ? 'Baixando o vídeo… arraste de novo em um instante' : 'Baixando… arraste de novo em um instante');
         return;
       }
       FP.media.dragData(ev, it);
     });
 
-    el.addEventListener('contextmenu', function (ev) { ev.preventDefault(); insert(it, el); });
-    el.querySelector('.add').addEventListener('click', function (ev) { ev.stopPropagation(); insert(it, el); });
+    el.addEventListener('dblclick', function (ev) { ev.preventDefault(); insert(it, el); });
+    el.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     return el;
   }
 
@@ -137,9 +135,6 @@
     el.classList.add('busy');
     return FP.media.fetch(it, function (got, total) {
       if (total) bar.style.width = Math.round(got * 100 / total) + '%';
-    }).then(function (f) {
-      el.classList.add('has');
-      return f;
     }).catch(function (e) {
       toast('Não consegui baixar: ' + e.message, 'err');
       throw e;
@@ -204,7 +199,7 @@
       }
       case 'boards': {
         const user = await username();
-        if (!user) throw new Error('NOUSER');
+        if (!user) throw new Error('Não consegui descobrir sua conta. Tente sair e entrar de novo.');
         return P.boards(user, S.bookmark);
       }
     }
@@ -239,7 +234,6 @@
     } catch (e) {
       if (token !== S.token) return;
       if (e instanceof P.AuthError) { showLogin('Sua sessão expirou. Entre de novo.'); return; }
-      if (e.message === 'NOUSER') { showEmpty('Não achei seu usuário', 'Digite seu nome de usuário do Pinterest nas configurações.', 'Abrir configurações', openSettings); return; }
       showEmpty('Não consegui carregar', e.message, 'Tentar de novo', function () { setView(S.view, {}); });
       S.done = true;
       return;
@@ -283,13 +277,13 @@
     boardsEl.appendChild(el);
   }
 
-  let cachedUser = '';
-  async function username() {
-    if (FP.config.username) return FP.config.username.replace(/^@/, '').trim();
+  let cachedUser = null; // { username, image }
+  async function whoami() {
     if (cachedUser) return cachedUser;
     try { cachedUser = await P.me(); } catch (e) { if (e instanceof P.AuthError) throw e; }
     return cachedUser;
   }
+  async function username() { const u = await whoami(); return u ? u.username : ''; }
 
   feedEl.addEventListener('scroll', function () { maybeMore(); }, { passive: true });
 
@@ -304,10 +298,75 @@
 
   // ---------- busca ----------
   const q = $('q');
-  q.addEventListener('keydown', async function (ev) {
-    if (ev.key === 'Escape') { q.value = ''; q.blur(); if (S.view === 'search' || S.view === 'pin') setView('home'); return; }
-    if (ev.key !== 'Enter') return;
+  const sugEl = $('suggest');
+  const RECENT_MAX = 6;
+  let sugItems = [], sugIndex = -1, sugTimer = 0, sugToken = 0;
+
+  function recent() { return FP.config.recent || []; }
+  function remember(text) {
+    const r = recent().filter(function (x) { return x.toLowerCase() !== text.toLowerCase(); });
+    r.unshift(text);
+    FP.config.recent = r.slice(0, RECENT_MAX);
+    FP.saveConfig();
+  }
+  function forget(text) {
+    FP.config.recent = recent().filter(function (x) { return x !== text; });
+    FP.saveConfig();
+  }
+
+  function closeSuggest() { sugEl.hidden = true; sugItems = []; sugIndex = -1; }
+
+  function renderSuggest(items, isRecent) {
+    sugItems = items; sugIndex = -1;
+    if (!items.length) { closeSuggest(); return; }
+    sugEl.innerHTML = isRecent ? '<div class="sug-head">Buscas recentes</div>' : '';
+    const term = q.value.trim().toLowerCase();
+    items.forEach(function (text, i) {
+      const row = document.createElement('div');
+      row.className = 'sug';
+      row.innerHTML = svg(isRecent ? 'i-clock' : 'i-search') + '<span></span>' +
+        (isRecent ? '<button class="ib xs" title="Remover">' + svg('i-x') + '</button>' : '');
+      const span = row.querySelector('span');
+      // destaca o que falta completar, como no Pinterest
+      if (!isRecent && term && text.toLowerCase().indexOf(term) === 0) {
+        span.textContent = text.slice(0, term.length);
+        const b = document.createElement('b'); b.textContent = text.slice(term.length); span.appendChild(b);
+      } else span.textContent = text;
+      row.addEventListener('mousedown', function (ev) {
+        ev.preventDefault();
+        if (ev.target.closest('button')) { forget(text); renderSuggest(recent(), true); return; }
+        runSearch(text);
+      });
+      row.addEventListener('mousemove', function () { highlight(i); });
+      sugEl.appendChild(row);
+    });
+    sugEl.hidden = false;
+  }
+
+  function highlight(i) {
+    sugIndex = i;
+    sugEl.querySelectorAll('.sug').forEach(function (r, k) { r.classList.toggle('on', k === i); });
+  }
+
+  function updateSuggest() {
+    clearTimeout(sugTimer);
     const text = q.value.trim();
+    if (!text) { renderSuggest(recent(), true); return; }
+    if (/pinterest\.|pin\.it\//i.test(text)) { closeSuggest(); return; }
+    const token = ++sugToken;
+    sugTimer = setTimeout(async function () {
+      try {
+        const list = await P.suggest(text);
+        if (token === sugToken && document.activeElement === q) renderSuggest(list, false);
+      } catch (e) { if (token === sugToken) closeSuggest(); }
+    }, 160);
+  }
+
+  async function runSearch(text) {
+    text = String(text || '').trim();
+    closeSuggest();
+    q.value = text;
+    q.blur();
     if (!text) { setView('home'); return; }
     if (/pinterest\.|pin\.it\//i.test(text)) {
       try {
@@ -317,14 +376,32 @@
       } catch (e) { toast('Não consegui abrir o link: ' + e.message, 'err'); }
       return;
     }
+    remember(text);
     setView('search', { query: text });
+  }
+
+  q.addEventListener('focus', updateSuggest);
+  q.addEventListener('input', updateSuggest);
+  q.addEventListener('blur', function () { setTimeout(closeSuggest, 120); });
+  q.addEventListener('keydown', function (ev) {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      if (!sugItems.length) return;
+      ev.preventDefault();
+      const n = sugItems.length;
+      highlight(ev.key === 'ArrowDown' ? (sugIndex + 1) % n : (sugIndex - 1 + n) % n);
+      return;
+    }
+    if (ev.key === 'Escape') {
+      if (!sugEl.hidden) { closeSuggest(); return; }
+      q.value = ''; q.blur(); if (S.view === 'search' || S.view === 'pin') setView('home');
+      return;
+    }
+    if (ev.key === 'Enter') runSearch(sugIndex >= 0 ? sugItems[sugIndex] : q.value);
   });
   q.addEventListener('paste', function () {
     // colou um link de Pin? abre direto
     setTimeout(function () {
-      if (/^(https?:\/\/)?([a-z]+\.)?(pinterest\.[a-z.]+\/pin\/|pin\.it\/)/i.test(q.value.trim())) {
-        q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-      }
+      if (/^(https?:\/\/)?([a-z]+\.)?(pinterest\.[a-z.]+\/pin\/|pin\.it\/)/i.test(q.value.trim())) runSearch(q.value);
     }, 0);
   });
   $('btnClear').onclick = function () { q.value = ''; setView('home'); };
@@ -370,7 +447,7 @@
     if (i < 0) i = STEPS.length - 1;
     if (dir > 0) i = STEPS[i] > d ? i : i + 1; else i = i - 1;
     FP.config.duration = STEPS[Math.max(0, Math.min(STEPS.length - 1, i))];
-    FP.saveConfig(); paintFoot(); $('setDur').value = FP.config.duration;
+    FP.saveConfig(); paintFoot();
   }
   $('durMinus').onclick = function () { stepDur(-1); };
   $('durPlus').onclick = function () { stepDur(1); };
@@ -384,23 +461,32 @@
     renderBrowsers();
   }
 
-  function renderBrowsers() {
+  async function renderBrowsers(fallback) {
     const box = $('browserBtns');
+    const b = await FP.login.pick();
     box.innerHTML = '';
-    const list = FP.login.available();
-    if (!list.length) {
-      box.innerHTML = '<p class="muted small">Não achei Opera GX, Edge ou Chrome. Use “Outra forma de entrar” abaixo.</p>';
+    if (!b) {
+      box.innerHTML = '<p class="muted small">Não achei um navegador compatível. Use “Outra forma de entrar” abaixo.</p>';
       return;
     }
-    const pref = list.find(function (b) { return b.id === FP.config.browser; }) || list[0];
-    const ordered = [pref].concat(list.filter(function (b) { return b !== pref; }));
-    ordered.forEach(function (b, i) {
-      const btn = document.createElement('button');
-      btn.className = 'btn ' + (i === 0 ? 'primary big' : 'ghost sm');
-      btn.textContent = i === 0 ? 'Entrar com o ' + b.name : 'Usar o ' + b.name;
-      btn.onclick = function () { doLogin(b.id); };
-      box.appendChild(btn);
-    });
+    const btn = document.createElement('button');
+    btn.className = 'btn primary big';
+    btn.textContent = 'Entrar no Pinterest';
+    btn.onclick = function () { doLogin(); };
+    box.appendChild(btn);
+    const note = document.createElement('p');
+    note.className = 'muted small';
+    note.textContent = 'Abre no ' + b.name + '.';
+    box.appendChild(note);
+    // se o navegador padrao falhar, oferece o Edge (vem em todo Windows)
+    const edge = FP.login.available().find(function (x) { return x.id === 'edge'; });
+    if (fallback && edge && b.id !== 'edge') {
+      const alt = document.createElement('button');
+      alt.className = 'btn ghost sm';
+      alt.textContent = 'Tentar com o Edge';
+      alt.onclick = function () { doLogin('edge'); };
+      box.appendChild(alt);
+    }
   }
 
   async function doLogin(id) {
@@ -414,11 +500,10 @@
         st.textContent = t;
         $('btnDoneLogin').hidden = phase !== 'browser';
       });
-      FP.config.browser = id; FP.saveConfig();
-      cachedUser = '';
+      cachedUser = null;
       setTimeout(function () { $('login').hidden = true; setView('home'); }, 500);
     } catch (e) {
-      if (e.message !== 'cancelado') { st.textContent = e.message; st.classList.add('err'); }
+      if (e.message !== 'cancelado') { st.textContent = e.message; st.classList.add('err'); renderBrowsers(true); }
       else st.textContent = '';
     } finally {
       $('loginActions').hidden = true;
@@ -438,20 +523,21 @@
 
   // ---------- configuracoes ----------
   function openSettings() {
-    const c = FP.config;
-    $('setDur').value = c.duration;
-    $('setFit').value = c.fit;
-    $('setDir').value = c.downloads;
-    $('setUser').value = c.username;
-    const sb = $('setBrowser');
-    sb.innerHTML = '';
-    sb.add(new Option('Automático', 'auto'));
-    FP.login.available().forEach(function (b) { sb.add(new Option(b.name, b.id)); });
-    sb.value = c.browser;
-    if (sb.selectedIndex < 0) sb.value = 'auto';
+    $('setFit').value = FP.config.fit;
+    $('setDir').value = FP.config.downloads;
     $('verLabel').textContent = 'v' + FP.version;
+    paintAccount();
     $('scrim').hidden = false;
     $('settings').classList.add('open');
+  }
+  async function paintAccount() {
+    const name = $('accName'), av = $('accAvatar');
+    try {
+      const u = await whoami();
+      name.textContent = u ? '@' + u.username : 'Conectado';
+      av.style.backgroundImage = u && u.image ? 'url("' + u.image.replace(/"/g, '%22') + '")' : '';
+      av.textContent = u && !u.image ? u.username.charAt(0).toUpperCase() : '';
+    } catch (e) { name.textContent = 'Conectado'; }
   }
   function closeSettings() {
     $('settings').classList.remove('open');
@@ -460,19 +546,13 @@
   $('btnSettings').onclick = openSettings;
   $('btnCloseSettings').onclick = closeSettings;
   $('scrim').onclick = closeSettings;
-  $('setDur').onchange = function () {
-    const v = Math.max(0.5, Math.min(60, Number(this.value) || 5));
-    FP.config.duration = v; this.value = v; FP.saveConfig(); paintFoot();
-  };
   $('setFit').onchange = function () { FP.config.fit = this.value; FP.saveConfig(); };
   $('setDir').onchange = function () { if (this.value.trim()) { FP.config.downloads = this.value.trim(); FP.saveConfig(); } };
   $('btnOpenDir').onclick = function () { FP.openFolder(FP.config.downloads); };
-  $('setUser').onchange = function () { FP.config.username = this.value.trim(); cachedUser = ''; FP.saveConfig(); };
-  $('setBrowser').onchange = function () { FP.config.browser = this.value; FP.saveConfig(); };
   $('btnLogout').onclick = function () {
     FP.login.clearSession();
     try { FP.node.fs.rmSync(FP.paths.profile, { recursive: true, force: true }); } catch (e) {}
-    cachedUser = '';
+    cachedUser = null;
     closeSettings();
     colsEl.innerHTML = ''; boardsEl.innerHTML = '';
     showLogin();

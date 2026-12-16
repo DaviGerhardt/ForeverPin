@@ -1,4 +1,4 @@
 {
-  "version": "0.1.2",
-  "notes": "Corrigido o erro \"listener argument\" que impedia o feed (e a atualizacao automatica) de funcionar. O login agora e detectado sozinho, sem precisar clicar em \"Ja entrei\". A leitura da sessao usa o Opera escondido de verdade."
+  "version": "0.2.0",
+  "notes": "Previsao de busca igual a do Pinterest, com suas buscas recentes. Dois cliques insere na agulha (saiu o botao direito). O login usa o navegador padrao do Windows e a conta e reconhecida sozinha. Configuracoes mais enxutas."
 }

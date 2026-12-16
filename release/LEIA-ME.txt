@@ -18,12 +18,12 @@ O ForeverPin procura versoes novas sozinho. Quando aparecer o aviso no topo
 do painel, clique em "Atualizar". Nao precisa rodar o Instalar.bat de novo.
 
 ENTRAR NA CONTA
-Clique em "Entrar com o Opera GX" (ou Edge/Chrome). Uma janela abre no
+Clique em "Entrar no Pinterest". O seu navegador padrao abre no
 Pinterest: entre como preferir, com o Google tambem. Ela fecha sozinha.
 
 USAR
-- Arraste uma imagem/video para a timeline (aparece um check quando esta pronto).
-- Botao direito (ou o +) insere na agulha, na trilha escolhida no rodape.
+- Arraste uma imagem/video para a timeline.
+- Dois cliques inserem na agulha, na trilha escolhida no rodape.
 - Cole um link de Pin na busca para abrir direto.
 
 DESINSTALAR

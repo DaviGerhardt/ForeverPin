@@ -18,6 +18,7 @@
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 1.8"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   </svg>
 
@@ -39,11 +40,14 @@
     <!-- busca -->
     <div class="bar">
       <button class="ib sm" id="btnBack" title="Voltar" hidden><svg><use href="#i-back"/></svg></button>
-      <label class="search">
-        <svg><use href="#i-search"/></svg>
-        <input id="q" type="text" placeholder="Buscar no Pinterest ou colar link de um Pin" spellcheck="false" autocomplete="off">
-        <button class="ib xs" id="btnClear" title="Limpar" hidden><svg><use href="#i-x"/></svg></button>
-      </label>
+      <div class="search-wrap">
+        <label class="search">
+          <svg><use href="#i-search"/></svg>
+          <input id="q" type="text" placeholder="Buscar no Pinterest ou colar link de um Pin" spellcheck="false" autocomplete="off">
+          <button class="ib xs" id="btnClear" title="Limpar" hidden><svg><use href="#i-x"/></svg></button>
+        </label>
+        <div class="suggest" id="suggest" hidden></div>
+      </div>
     </div>
     <div class="chips" id="chips">
       <button data-f="all" class="on">Tudo</button>
@@ -71,7 +75,7 @@
         <span>Imagem</span>
         <span class="stepper"><button id="durMinus">−</button><b id="durVal">5 s</b><button id="durPlus">+</button></span>
       </label>
-      <span class="hint">Arraste para a timeline · botão direito insere na agulha</span>
+      <span class="hint">Arraste ou clique duas vezes para inserir</span>
     </footer>
 
     <!-- login -->
@@ -102,27 +106,18 @@
       <div class="sheet-body">
         <div class="group">
           <h3>Timeline</h3>
-          <label class="opt"><span>Duração das imagens</span><span class="row"><input type="number" id="setDur" min="0.5" max="60" step="0.5"><em>s</em></span></label>
           <label class="opt"><span>Ajustar ao quadro</span>
-            <select id="setFit"><option value="fit">Caber (mostra tudo)</option><option value="fill">Preencher (corta as bordas)</option><option value="none">Não ajustar</option></select>
+            <select id="setFit"><option value="fit">Caber</option><option value="fill">Preencher</option><option value="none">Não ajustar</option></select>
           </label>
-          <p class="note">Se no Premiere estiver ligado “Ajustar ao tamanho do quadro” por padrão, deixe aqui em “Não ajustar”.</p>
-        </div>
-        <div class="group">
-          <h3>Arquivos</h3>
           <label class="opt col"><span>Pasta dos downloads</span><span class="row"><input type="text" id="setDir"><button class="ib" id="btnOpenDir" title="Abrir pasta"><svg><use href="#i-folder"/></svg></button></span></label>
         </div>
         <div class="group">
           <h3>Conta</h3>
-          <label class="opt"><span>Navegador do login</span><select id="setBrowser"></select></label>
-          <label class="opt"><span>Usuário (para as Pastas)</span><input type="text" id="setUser" placeholder="automático"></label>
-          <button class="btn danger" id="btnLogout">Sair da conta</button>
+          <div class="account"><span class="avatar" id="accAvatar"></span><span class="acc-name" id="accName">Conectado</span><button class="btn sm danger" id="btnLogout">Sair</button></div>
         </div>
         <div class="group">
-          <h3>Sobre</h3>
-          <p class="about">ForeverPin <b id="verLabel"></b> · by revmpt</p>
+          <div class="about-row"><p class="about">ForeverPin <b id="verLabel"></b> · by revmpt</p><button class="btn sm" id="btnCheckUpdate">Atualizar</button></div>
           <p class="note" id="updStatus"></p>
-          <button class="btn" id="btnCheckUpdate">Procurar atualização</button>
         </div>
       </div>
     </aside>

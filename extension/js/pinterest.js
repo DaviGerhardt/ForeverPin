@@ -148,9 +148,46 @@
     return { items: pins(r.data), bookmark: r.bookmark };
   }
 
+  // Pagina HTML do Pinterest com a sua sessao (para o que nao vem pelos "resources").
+  async function page(src) {
+    const s = session();
+    if (!s) throw new AuthError('sem sessao');
+    const res = await FP.request(BASE + src, { headers: {
+      'Accept': 'text/html', 'Accept-Encoding': 'gzip, deflate, br', 'Accept-Language': 'pt-BR,pt;q=0.9',
+      'User-Agent': s.ua || DEFAULT_UA, 'Cookie': cookieHeader(s),
+    }, timeout: 20000 });
+    absorbCookies(s, res);
+    return res.body.toString('utf8');
+  }
+
+  // Quem esta logado: { username, image }
   async function me() {
-    const r = await resource('UserSettingsResource', {}, '/settings/');
-    return r.data && (r.data.username || (r.data.user && r.data.user.username)) || '';
+    try {
+      const r = await resource('UserSettingsResource', {}, '/settings/');
+      const d = r.data || {};
+      const u = d.username || (d.user && d.user.username);
+      if (u) return { username: u, image: d.image_medium_url || d.profile_image_url || (d.user && d.user.image_medium_url) || '' };
+    } catch (e) { if (e instanceof AuthError) throw e; }
+    const html = await page('/');
+    const v = /"viewer"\s*:\s*\{([\s\S]{0,6000}?)\}\s*[,}]/.exec(html);
+    const scope = v ? v[1] : html;
+    const u = /"username"\s*:\s*"([^"]+)"/.exec(scope);
+    const img = /"image_medium_url"\s*:\s*"([^"]+)"/.exec(scope);
+    return u ? { username: u[1], image: img ? img[1].replace(/\\u002F/g, '/') : '' } : null;
+  }
+
+  // Previsao de busca (as mesmas sugestoes que aparecem no site)
+  async function suggest(term) {
+    const r = await resource('AdvancedTypeaheadResource', {
+      term: term, pin_scope: 'pins', count: 8, no_fetch_context_on_resource: false,
+    }, '/');
+    const out = [];
+    list(r.data).forEach(function (it) {
+      if (!it || (it.type && it.type !== 'query' && it.type !== 'recent')) return;
+      const q = it.query || it.term || it.display || it.label;
+      if (q && out.indexOf(q) < 0) out.push(q);
+    });
+    return out.slice(0, 8);
   }
 
   async function boards(username, bookmark) {
@@ -198,5 +235,5 @@
     return null;
   }
 
-  FP.pinterest = { home, search, me, boards, board, pin, pinIdFromText, AuthError };
+  FP.pinterest = { home, search, me, suggest, boards, board, pin, pinIdFromText, AuthError };
 })();

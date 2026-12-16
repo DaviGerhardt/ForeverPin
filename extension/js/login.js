@@ -32,6 +32,48 @@
     return out;
   }
 
+  // ---------- navegador padrao do Windows ----------
+  function regQuery(key, value) {
+    return new Promise(function (resolve) {
+      const args = ['query', key].concat(value ? ['/v', value] : ['/ve']);
+      cp.execFile('reg.exe', args, { windowsHide: true, timeout: 8000 }, function (err, out) {
+        if (err) { resolve(null); return; }
+        const m = /REG_(?:EXPAND_)?SZ\s+(.+)\s*$/m.exec(String(out));
+        resolve(m ? m[1].trim() : null);
+      });
+    });
+  }
+
+  function identify(exe) {
+    const low = exe.toLowerCase();
+    if (/opera gx/.test(low)) return { id: 'opera-gx', name: 'Opera GX' };
+    if (/opera/.test(low)) return { id: 'opera', name: 'Opera' };
+    if (/msedge/.test(low)) return { id: 'edge', name: 'Microsoft Edge' };
+    if (/chrome\.exe/.test(low)) return { id: 'chrome', name: 'Google Chrome' };
+    if (/brave/.test(low)) return { id: 'brave', name: 'Brave' };
+    if (/vivaldi/.test(low)) return { id: 'vivaldi', name: 'Vivaldi' };
+    return null; // Firefox e outros nao servem para ler a sessao
+  }
+
+  let defaultCache = null;
+  // O navegador padrao da pessoa; se nao for compativel, o primeiro compativel instalado.
+  async function pick(forceId) {
+    const list = available();
+    if (forceId) { const f = list.find(function (x) { return x.id === forceId; }); if (f) return f; }
+    if (!defaultCache) {
+      const prog = await regQuery('HKCU\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\https\\UserChoice', 'ProgId');
+      let exe = null;
+      if (prog) {
+        const cmd = await regQuery('HKCR\\' + prog + '\\shell\\open\\command', null);
+        const m = cmd && (/^"([^"]+\.exe)"/i.exec(cmd) || /^(\S+\.exe)/i.exec(cmd));
+        exe = m && m[1];
+      }
+      const who = exe && exists(exe) && identify(exe);
+      defaultCache = who ? { id: who.id, name: who.name, exe: exe } : (list.find(function (x) { return x.id === 'edge'; }) || list[0] || null);
+    }
+    return defaultCache;
+  }
+
   // ---------- sessao ----------
   function loadSession() { return FP.readJSON(FP.paths.session, null); }
   function saveSession(s) { FP.writeJSON(FP.paths.session, s); }
@@ -213,16 +255,15 @@
         ua: ua, browser: b.id, savedAt: new Date().toISOString(),
       };
     }
-    throw new Error('O ' + b.name + ' nao aceitou o modo de leitura da sessao. Tente outro navegador nas opcoes abaixo.');
+    throw new Error('O ' + b.name + ' nao aceitou o modo de leitura da sessao. Tente com o Edge.');
   }
 
   // onStatus(texto, fase). fase: 'browser' (janela aberta, esperando voce) | 'reading'.
   // Resolve com a sessao, ou rejeita com Error amigavel.
   async function start(browserId, onStatus) {
     cancel();
-    const list = available();
-    if (!list.length) throw new Error('Nao achei Opera GX, Edge ou Chrome instalados.');
-    const b = (browserId && browserId !== 'auto' && list.find(function (x) { return x.id === browserId; })) || list[0];
+    const b = await pick(browserId);
+    if (!b) throw new Error('Nao achei um navegador compativel (Opera GX, Edge ou Chrome).');
     const job = (current = { cancelled: false });
     FP.mkdirp(FP.paths.profile);
 
@@ -305,5 +346,5 @@
     return session;
   }
 
-  FP.login = { available, start, finish, cancel, manual, loadSession, saveSession, clearSession, isLogged, BROWSERS };
+  FP.login = { available, pick, start, finish, cancel, manual, loadSession, saveSession, clearSession, isLogged, BROWSERS };
 })();

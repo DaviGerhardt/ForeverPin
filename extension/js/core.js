@@ -53,13 +53,11 @@
 
   // ---------- configuracoes ----------
   const defaults = {
-    browser: 'auto',       // auto | opera-gx | edge | chrome | opera
     duration: 5,           // segundos de cada imagem
     fit: 'fit',            // none | fit | fill
     trackMode: 'above',    // above | fixed
     track: 2,              // trilha usada no modo fixo
     downloads: path.join(os.homedir(), 'Documents', 'ForeverPin'),
-    username: '',          // usuario do Pinterest (para as Pastas)
     filter: 'all',         // all | image | video | png
   };
   FP.config = Object.assign({}, defaults, FP.readJSON(FP.paths.config, {}));
