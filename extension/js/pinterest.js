@@ -139,10 +139,12 @@
     return { items: pins(r.data), bookmark: r.bookmark };
   }
 
-  async function search(q, bookmark) {
-    const src = '/search/pins/?q=' + encodeURIComponent(q) + '&rs=typed';
+  // scope: 'pins' (tudo) ou 'videos' (a aba de videos do Pinterest, so videos)
+  async function search(q, bookmark, scope) {
+    scope = scope === 'videos' ? 'videos' : 'pins';
+    const src = '/search/' + scope + '/?q=' + encodeURIComponent(q) + '&rs=typed';
     const r = await resource('BaseSearchResource', {
-      query: q, scope: 'pins', rs: 'typed', redux_normalize_feed: true, source_url: src,
+      query: q, scope: scope, rs: 'typed', redux_normalize_feed: true, source_url: src,
       auto_correction_disabled: false, bookmarks: bookmark ? [bookmark] : undefined,
     }, src);
     return { items: pins(r.data), bookmark: r.bookmark };

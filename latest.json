@@ -1,4 +1,4 @@
 {
-  "version": "0.3.0",
-  "notes": "Novo icone de tachinha. Se voce der Ctrl+Z ou apagar um clipe do ForeverPin, a midia sai do painel Projeto e volta para o cache (nao acumula na pasta). \"Quadro\" agora vem em \"Original\" por padrao."
+  "version": "0.3.1",
+  "notes": "Ctrl+Z quase instantaneo: o ForeverPin percebe quando a sequencia muda e limpa em cerca de 1 segundo. Filtro Videos na busca usa a busca de videos do Pinterest (bem mais rapido) e nao fica mais carregando para sempre. Atualizacoes sao detectadas a cada 30 min e quando voce volta para o Premiere."
 }

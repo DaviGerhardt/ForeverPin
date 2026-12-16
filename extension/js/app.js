@@ -117,6 +117,7 @@
       }
     });
 
+    el.addEventListener('dragend', function () { FP.media.dropped(it); });
     el.addEventListener('dblclick', function (ev) { ev.preventDefault(); insert(it, el); });
     el.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     return el;
@@ -159,7 +160,7 @@
     S.view = view;
     S.token++;
     S.bookmark = null; S.done = false; S.loading = false;
-    S.items = []; S.seen = new Set();
+    S.items = []; S.seen = new Set(); S.dry = 0; S.dryStop = false;
     Object.assign(S, extra || {});
     feedEl.scrollTop = 0;
     const boardsMode = view === 'boards';
@@ -184,7 +185,7 @@
   async function fetchPage() {
     switch (S.view) {
       case 'home': return P.home(S.bookmark);
-      case 'search': return P.search(S.query, S.bookmark);
+      case 'search': return P.search(S.query, S.bookmark, FP.config.filter === 'video' ? 'videos' : 'pins');
       case 'board': return P.board(S.board, S.bookmark);
       case 'pin': {
         const it = await P.pin(S.pinId);
@@ -203,6 +204,7 @@
     S.loading = true;
     loaderEl.hidden = false;
     const token = S.token;
+    const before = visibleCount();
     let rounds = 0;
     try {
       do {
@@ -234,6 +236,11 @@
       if (token === S.token) { S.loading = false; loaderEl.hidden = true; }
     }
     if (S.view === 'boards' && !S.items.length) showEmpty('Nenhuma pasta', 'Suas pastas do Pinterest aparecem aqui.');
+    // com filtro, para de procurar depois de 2 rodadas sem nada novo (nada de carregamento infinito)
+    if (S.view !== 'boards' && FP.config.filter !== 'all' && !S.done) {
+      S.dry = visibleCount() === before ? (S.dry || 0) + 1 : 0;
+      if (S.dry >= 2) { S.done = true; S.dryStop = true; }
+    }
     updateEmpty();
     maybeMore();
   }
@@ -245,6 +252,13 @@
 
   function updateEmpty() {
     if (S.loading || S.view === 'boards') return;
+    if (S.dryStop) {
+      const f = FP.config.filter;
+      const what = f === 'video' ? 'vídeos' : 'PNGs';
+      showEmpty(visibleCount() ? 'Por enquanto é isso' : 'Poucos ' + what + ' por aqui',
+        S.view === 'home' ? 'Faça uma busca para ver mais ' + what + '.' : 'Tente “Tudo” ou outra busca.');
+      return;
+    }
     if (!S.items.length && S.done) showEmpty('Nada por aqui', S.view === 'search' ? 'Tente outra busca.' : '');
     else if (S.items.length && !visibleCount() && S.done) showEmpty('Nada com esse filtro', 'Escolha “Tudo” para ver tudo.');
     else emptyEl.hidden = true;
@@ -411,7 +425,12 @@
   }
   document.querySelectorAll('#chips button').forEach(function (b) {
     b.onclick = function () {
+      const wasVideo = FP.config.filter === 'video';
       FP.config.filter = b.dataset.f; FP.saveConfig(); paintChips();
+      // na busca, "Videos" usa a busca de videos do Pinterest: recarrega
+      if (S.view === 'search' && wasVideo !== (FP.config.filter === 'video')) { setView('search', { query: S.query }); return; }
+      if (S.dryStop) { S.dryStop = false; S.done = !S.bookmark; }
+      S.dry = 0;
       feedEl.scrollTop = 0; relayout();
       if (!S.done && visibleCount() < 12) load();
     };
@@ -564,6 +583,7 @@
       pending = info;
       const pill = $('updatePill');
       if (info) {
+        if (pill.hidden && !manual) toast('Nova versão do ForeverPin disponível (v' + info.version + ').', 'ok');
         pill.hidden = false;
         pill.querySelector('span').textContent = 'v' + info.version;
         pill.title = 'Nova versão disponível';
@@ -613,6 +633,13 @@
   lastCols = colCount();
   if (FP.login.isLogged()) setView('home');
   else { buildCols(); showLogin(); }
-  setTimeout(function () { checkUpdate(false); }, 3000);
-  setInterval(function () { checkUpdate(false); }, 6 * 60 * 60 * 1000);
+  // atualizacao: ao abrir, a cada 30 min e quando voce volta para o Premiere
+  let lastCheck = 0;
+  function autoCheck() { lastCheck = Date.now(); checkUpdate(false); }
+  setTimeout(autoCheck, 3000);
+  setInterval(autoCheck, 30 * 60 * 1000);
+  window.addEventListener('focus', function () { if (Date.now() - lastCheck > 5 * 60 * 1000) autoCheck(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && Date.now() - lastCheck > 5 * 60 * 1000) autoCheck();
+  });
 })();

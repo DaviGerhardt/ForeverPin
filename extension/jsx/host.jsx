@@ -232,3 +232,26 @@ function fp_check(projPath, filesStr) {
         return fp_err(String(e));
     }
 }
+
+// ---------- aviso instantaneo: a sequencia mudou (inserir, apagar, Ctrl+Z) ----------
+var FP_EVENT = "com.revmpt.foreverpin.structure";
+var fp_xlib = null; // precisa ficar guardado para o CSXSEvent funcionar
+
+function fp_onStructure() {
+    try {
+        var ev = new CSXSEvent();
+        ev.type = FP_EVENT;
+        ev.data = "";
+        ev.dispatch();
+    } catch (e) {}
+}
+
+function fp_bindEvents() {
+    try {
+        try { if (!fp_xlib) fp_xlib = new ExternalObject("lib:PlugPlugExternalObject"); } catch (e0) {}
+        app.bind("onActiveSequenceStructureChanged", fp_onStructure);
+        return "OK|1";
+    } catch (e) {
+        return fp_err(String(e));
+    }
+}

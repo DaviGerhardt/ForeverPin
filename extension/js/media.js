@@ -89,9 +89,10 @@
   function usedList() { return FP.readJSON(FP.paths.used, []); }
   function saveUsed(l) { try { FP.writeJSON(FP.paths.used, l); } catch (e) {} }
 
-  function record(file) {
+  // hold: quanto tempo esperar antes de conferir (no arrastar, ate voce soltar)
+  function record(file, hold) {
     const l = usedList().filter(function (x) { return x.file !== file; });
-    const entry = { file: file, t: Date.now(), project: null };
+    const entry = { file: file, t: Date.now(), after: Date.now() + (hold || 1500), project: null };
     l.push(entry);
     saveUsed(l);
     // o projeto ativo e onde a midia entrou
@@ -112,7 +113,7 @@
       let l = usedList().filter(function (x) { return now - x.t < WATCH_MS && has(x.file); });
       const byProj = {};
       l.forEach(function (x) {
-        if (x.project && now - x.t > 60 * 1000) (byProj[x.project] = byProj[x.project] || []).push(x);
+        if (x.project && now > (x.after || x.t + 2000)) (byProj[x.project] = byProj[x.project] || []).push(x);
       });
       const drop = new Set();
       for (const proj of Object.keys(byProj)) {
@@ -161,14 +162,28 @@
     dt.setData('com.adobe.cep.dnd.file.0', file);
     dt.setData('text/uri-list', 'file:///' + file.replace(/\\/g, '/'));
     dt.setData('text/plain', file);
-    record(file);
+    record(file, 10 * 60 * 1000); // so confere depois que voce soltar (dropped)
     return true;
+  }
+
+  // Fim do arrastar (soltou em qualquer lugar): libera a conferencia em 1,5 s.
+  function dropped(item) {
+    const file = keptFile(item);
+    const l = usedList();
+    const e = l.find(function (x) { return x.file === file; });
+    if (e) { e.after = Date.now() + 1500; saveUsed(l); }
+    setTimeout(sweep, 1800);
   }
 
   FP.mkdirp(FP.paths.cache);
   prune();
-  setTimeout(sweep, 20 * 1000);
-  setInterval(sweep, 3 * 60 * 1000);
+  // Confere logo depois de cada mudanca na sequencia (o Premiere avisa) e, de reserva, a cada 30 s.
+  let soon = 0;
+  function sweepSoon() { clearTimeout(soon); soon = setTimeout(sweep, 1000); }
+  try { window.__adobe_cep__.addEventListener('com.revmpt.foreverpin.structure', sweepSoon); } catch (e) {}
+  FP.host('fp_bindEvents');
+  setTimeout(sweep, 5 * 1000);
+  setInterval(function () { if (usedList().length) sweep(); }, 30 * 1000);
 
-  FP.media = { fetch, insert, ready, dragData, prune, sweep };
+  FP.media = { fetch, insert, ready, dragData, dropped, prune, sweep };
 })();
