@@ -1,4 +1,4 @@
 {
-  "version": "0.3.4",
-  "notes": "Nas configuracoes, um botao abre a pasta das midias usadas. O botao Registro saiu. Atualizacoes agora sao procuradas a cada 10 min e sempre que voce volta a mexer no painel."
+  "version": "0.4.0",
+  "notes": "Videos tocam sem som quando voce passa o mouse em cima. Carregamento com blocos no formato do mosaico, em vez dos pontinhos. Saiu a aba Pastas: o topo ficou mais limpo (clique no logo para voltar ao feed)."
 }

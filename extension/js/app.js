@@ -104,10 +104,12 @@
 
     let hoverTimer = 0;
     el.addEventListener('mouseenter', function () {
-      if (it.isVideo || FP.media.ready(it)) return;
+      clearTimeout(hoverTimer);
+      if (it.isVideo) { hoverTimer = setTimeout(function () { startPreview(it, el); }, 250); return; }
+      if (FP.media.ready(it)) return;
       hoverTimer = setTimeout(function () { prefetch(it, el); }, 220);
     });
-    el.addEventListener('mouseleave', function () { clearTimeout(hoverTimer); });
+    el.addEventListener('mouseleave', function () { clearTimeout(hoverTimer); stopPreview(el); });
 
     el.addEventListener('dragstart', function (ev) {
       if (!FP.media.dragData(ev, it)) {
@@ -122,6 +124,45 @@
     el.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     return el;
   }
+
+  // Previa de video: toca sem som enquanto o mouse esta em cima (so um por vez).
+  let previewEl = null;
+  function startPreview(it, el) {
+    stopPreview();
+    if (!it.videoUrl) return;
+    const v = document.createElement('video');
+    v.className = 'preview';
+    v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+    v.src = it.videoUrl;
+    v.addEventListener('playing', function () { v.classList.add('ok'); });
+    v.addEventListener('error', function () { v.remove(); });
+    el.insertBefore(v, el.querySelector('.ov'));
+    previewEl = v;
+    const p = v.play(); if (p && p.catch) p.catch(function () {});
+  }
+  function stopPreview(el) {
+    const v = el ? el.querySelector('video.preview') : previewEl;
+    if (!v) return;
+    try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+    v.remove();
+    if (v === previewEl) previewEl = null;
+  }
+
+  // Esqueleto: blocos no formato do mosaico enquanto a primeira pagina carrega.
+  function showSkeleton() {
+    hideSkeleton();
+    const ratios = [1.35, 0.8, 1.6, 1.05, 1.25, 0.75, 1.5, 1.1, 0.9];
+    cols.forEach(function (c, i) {
+      for (let k = 0; k < 4; k++) {
+        const s = document.createElement('div');
+        s.className = 'skel';
+        s.style.aspectRatio = '1 / ' + ratios[(i * 4 + k) % ratios.length];
+        s.style.animationDelay = ((i + k) * 0.08) + 's';
+        c.appendChild(s);
+      }
+    });
+  }
+  function hideSkeleton() { colsEl.querySelectorAll('.skel').forEach(function (s) { s.remove(); }); }
 
   function fmtDur(s) {
     s = Math.round(s);
@@ -170,9 +211,6 @@
     boardsEl.innerHTML = '';
     $('btnBack').hidden = view !== 'board';
     $('btnClear').hidden = !(view === 'search' || view === 'pin');
-    document.querySelectorAll('#tabs button').forEach(function (b) {
-      b.classList.toggle('on', (b.dataset.tab === 'boards') === (view === 'boards' || view === 'board'));
-    });
     $('crumb').textContent =
       view === 'search' ? 'Resultados para “' + S.query + '”' :
       view === 'board' ? S.board.name :
@@ -202,7 +240,8 @@
   async function load() {
     if (S.loading || S.done) return;
     S.loading = true;
-    loaderEl.hidden = false;
+    const first = S.view !== 'boards' && visibleCount() === 0;
+    if (first) showSkeleton(); else loaderEl.hidden = false;
     const token = S.token;
     const before = visibleCount();
     let rounds = 0;
@@ -210,6 +249,7 @@
       do {
         const r = await fetchPage();
         if (token !== S.token) return;
+        hideSkeleton();
         if (S.view === 'boards') {
           r.items.forEach(addBoard);
           S.items = S.items.concat(r.items);
@@ -233,7 +273,7 @@
       S.done = true;
       return;
     } finally {
-      if (token === S.token) { S.loading = false; loaderEl.hidden = true; }
+      if (token === S.token) { S.loading = false; loaderEl.hidden = true; hideSkeleton(); }
     }
     if (S.view === 'boards' && !S.items.length) showEmpty('Nenhuma pasta', 'Suas pastas do Pinterest aparecem aqui.');
     // com filtro, para de procurar depois de 2 rodadas sem nada novo (nada de carregamento infinito)
@@ -412,12 +452,10 @@
     }, 0);
   });
   $('btnClear').onclick = function () { q.value = ''; setView('home'); };
+  $('brand').onclick = function () { q.value = ''; closeSuggest(); setView('home'); };
   $('btnBack').onclick = function () { setView('boards'); };
   $('btnRefresh').onclick = function () { setView(S.view, {}); };
 
-  document.querySelectorAll('#tabs button').forEach(function (b) {
-    b.onclick = function () { q.value = ''; setView(b.dataset.tab === 'boards' ? 'boards' : 'home'); };
-  });
 
   // ---------- filtros ----------
   function paintChips() {

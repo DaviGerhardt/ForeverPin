@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- ForeverPin - by revmpt -->
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.revmpt.foreverpin" ExtensionBundleVersion="0.3.4" ExtensionBundleName="ForeverPin" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.revmpt.foreverpin" ExtensionBundleVersion="0.4.0" ExtensionBundleName="ForeverPin" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.revmpt.foreverpin.panel" Version="0.3.4"/>
+    <Extension Id="com.revmpt.foreverpin.panel" Version="0.4.0"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
