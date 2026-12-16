@@ -156,7 +156,25 @@
   };
 
   // ---------- ponte com o Premiere ----------
-  FP.host = function (fn, args) {
+  // O Premiere so le o host.jsx quando carrega o plugin pela primeira vez; depois de uma
+  // atualizacao ele continuaria com a versao antiga na memoria. Por isso o painel recarrega
+  // o host.jsx sempre que abre, e todo pedido espera isso terminar.
+  const hostReady = new Promise(function (resolve) {
+    try {
+      const jsx = path.join(FP.paths.extension, 'jsx', 'host.jsx').replace(/\\/g, '/');
+      window.__adobe_cep__.evalScript('try{$.evalFile(new File(' + JSON.stringify(jsx) + '));"OK"}catch(e){"ERR|"+e}', function (r) {
+        FP.hostLoad = String(r);
+        resolve();
+      });
+      setTimeout(resolve, 5000);
+    } catch (e) { FP.hostLoad = 'fora do Premiere'; resolve(); }
+  });
+
+  FP.host = async function (fn, args) {
+    await hostReady;
+    return hostCall(fn, args);
+  };
+  function hostCall(fn, args) {
     const call = fn + '(' + (args || []).map(function (a) { return JSON.stringify(String(a)); }).join(',') + ')';
     return new Promise(function (resolve) {
       try {
@@ -170,7 +188,7 @@
         resolve({ ok: false, error: 'Fora do Premiere' });
       }
     });
-  };
+  }
 
   FP.openFolder = function (dir) {
     try { FP.mkdirp(dir); cp.spawn('explorer.exe', [dir], { detached: true, stdio: 'ignore' }).unref(); } catch (e) {}

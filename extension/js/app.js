@@ -641,6 +641,7 @@
   let lastCheck = 0;
   function autoCheck() { lastCheck = Date.now(); checkUpdate(false); }
   FP.log('painel aberto, v' + FP.version);
+  FP.host('fp_ping').then(function (r) { FP.log('host.jsx recarregado:', FP.hostLoad, '| Premiere', r.ok ? r.value : r.error); });
   setTimeout(autoCheck, 3000);
   setInterval(autoCheck, 30 * 60 * 1000);
   window.addEventListener('focus', function () { if (Date.now() - lastCheck > 5 * 60 * 1000) autoCheck(); });

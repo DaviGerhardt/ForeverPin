@@ -1,4 +1,4 @@
 {
-  "version": "0.3.2",
-  "notes": "Diagnostico da limpeza do Ctrl+Z: o ForeverPin anota cada passo num registro (Configuracoes > Registro). Se o Premiere estiver segurando o arquivo, ele tenta de novo depois em vez de deixar uma copia para tras."
+  "version": "0.3.3",
+  "notes": "Corrige a limpeza do Ctrl+Z: depois de uma atualizacao, o Premiere continuava com a parte antiga do plugin na memoria. Agora o painel recarrega essa parte toda vez que abre."
 }
