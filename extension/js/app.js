@@ -608,6 +608,10 @@
   }
   $('updatePill').onclick = openUpdate;
   $('btnCheckUpdate').onclick = function () { checkUpdate(true); };
+  $('btnLog').onclick = function () {
+    FP.log('registro aberto');
+    try { FP.node.cp.spawn('notepad.exe', [FP.paths.log], { detached: true, stdio: 'ignore' }).unref(); } catch (e) {}
+  };
   $('btnUpdLater').onclick = function () { $('updModal').hidden = true; };
   $('btnUpdNow').onclick = async function () {
     const pr = $('updProgress');
@@ -636,6 +640,7 @@
   // atualizacao: ao abrir, a cada 30 min e quando voce volta para o Premiere
   let lastCheck = 0;
   function autoCheck() { lastCheck = Date.now(); checkUpdate(false); }
+  FP.log('painel aberto, v' + FP.version);
   setTimeout(autoCheck, 3000);
   setInterval(autoCheck, 30 * 60 * 1000);
   window.addEventListener('focus', function () { if (Date.now() - lastCheck > 5 * 60 * 1000) autoCheck(); });

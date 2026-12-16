@@ -23,6 +23,7 @@
     config: path.join(dataDir, 'config.json'),
     session: path.join(dataDir, 'session.json'),
     used: path.join(dataDir, 'usados.json'),
+    log: path.join(dataDir, 'registro.txt'),
     profile: path.join(dataDir, 'navegador'),
     backup: path.join(dataDir, 'backup'),
     temp: path.join(os.tmpdir(), 'ForeverPin'),
@@ -177,6 +178,17 @@
   FP.openUrl = function (url) {
     try { window.cep.util.openURLInDefaultBrowser(url); }
     catch (e) { try { cp.spawn('cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' }).unref(); } catch (x) {} }
+  };
+
+  // Registro de diagnostico: %APPDATA%\ForeverPin\registro.txt (fica pequeno sozinho)
+  FP.log = function () {
+    try {
+      const line = new Date().toISOString() + '  ' + Array.prototype.map.call(arguments, function (a) {
+        return typeof a === 'string' ? a : JSON.stringify(a);
+      }).join(' ') + '\r\n';
+      try { if (fs.statSync(FP.paths.log).size > 300 * 1024) fs.renameSync(FP.paths.log, FP.paths.log + '.old'); } catch (e) {}
+      fs.appendFileSync(FP.paths.log, line);
+    } catch (e) {}
   };
 
   FP.sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };

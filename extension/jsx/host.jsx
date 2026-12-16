@@ -182,13 +182,14 @@ function fp_collectUsed(proj, set) {
 }
 
 // Tira do painel Projeto (pasta ForeverPin) os itens desses arquivos.
+// Devolve um texto curto dizendo o que aconteceu (vai para o registro).
 function fp_removeItems(proj, list) {
     var root = proj.rootItem, bin = null, i, j;
     for (i = 0; i < root.children.numItems; i++) {
         var c0 = root.children[i];
         if (c0 && c0.type === ProjectItemType.BIN && c0.name === FP_BIN_NAME) { bin = c0; break; }
     }
-    if (!bin) return;
+    if (!bin) return "sem pasta ForeverPin";
     var victims = [];
     for (i = 0; i < bin.children.numItems; i++) {
         var c = bin.children[i];
@@ -199,7 +200,7 @@ function fp_removeItems(proj, list) {
             }
         } catch (e) {}
     }
-    if (!victims.length) return;
+    if (!victims.length) return "nada para tirar do projeto";
     var trash = bin.createBin("_foreverpin_remover");
     if (!trash || trash.type !== ProjectItemType.BIN) {
         trash = null;
@@ -207,9 +208,12 @@ function fp_removeItems(proj, list) {
             if (bin.children[i].name === "_foreverpin_remover") { trash = bin.children[i]; break; }
         }
     }
-    if (!trash) return;
-    for (i = 0; i < victims.length; i++) { try { victims[i].moveBin(trash); } catch (e) {} }
-    trash.deleteBin();
+    if (!trash) return "nao consegui criar a pasta temporaria";
+    var moved = 0, err = "";
+    for (i = 0; i < victims.length; i++) { try { victims[i].moveBin(trash); moved++; } catch (e) { err = String(e); } }
+    var del = "ok";
+    try { trash.deleteBin(); } catch (e2) { del = String(e2); }
+    return "tirados " + moved + "/" + victims.length + (err ? " (" + err + ")" : "") + ", apagar pasta: " + del;
 }
 
 // projPath: projeto onde a midia foi usada | filesStr: arquivos separados por "\n"
@@ -218,7 +222,7 @@ function fp_check(projPath, filesStr) {
     try {
         var files = String(filesStr).split("\n"), out = [], i;
         var proj = fp_findProject(projPath);
-        if (!proj) { for (i = 0; i < files.length; i++) out.push("?"); return "OK|" + out.join(""); }
+        if (!proj) { for (i = 0; i < files.length; i++) out.push("?"); return "OK|" + out.join("") + "|projeto fechado (" + app.projects.numProjects + " abertos)"; }
         var used = {};
         fp_collectUsed(proj, used);
         var unused = [];
@@ -226,8 +230,8 @@ function fp_check(projPath, filesStr) {
             var f = fp_norm(files[i]);
             if (used[f]) out.push("U"); else { out.push("N"); unused.push(f); }
         }
-        if (unused.length) fp_removeItems(proj, unused);
-        return "OK|" + out.join("");
+        var info = unused.length ? fp_removeItems(proj, unused) : "";
+        return "OK|" + out.join("") + "|" + info;
     } catch (e) {
         return fp_err(String(e));
     }

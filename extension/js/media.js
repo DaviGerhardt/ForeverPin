@@ -96,8 +96,10 @@
     l.push(entry);
     saveUsed(l);
     // o projeto ativo e onde a midia entrou
+    FP.log('usada:', path.basename(file));
     FP.host('fp_projectPath').then(function (r) {
-      if (!r.ok || !r.value) return;
+      if (!r.ok || !r.value) { FP.log('  projeto: nao consegui saber', r.error || ''); return; }
+      FP.log('  projeto:', r.value);
       const l2 = usedList();
       const e = l2.find(function (x) { return x.file === file && x.t === entry.t; });
       if (e) { e.project = r.value; saveUsed(l2); }
@@ -119,17 +121,24 @@
       for (const proj of Object.keys(byProj)) {
         const group = byProj[proj];
         const r = await FP.host('fp_check', [proj, group.map(function (x) { return x.file; }).join('\n')]);
-        if (!r.ok) continue;
+        if (!r.ok) { FP.log('conferencia falhou:', r.error); continue; }
+        const parts = r.value.split('|');
+        const marks = parts[0];
+        if (/N/.test(marks)) FP.log('conferencia:', group.map(function (x, i) { return path.basename(x.file) + '=' + marks.charAt(i); }).join(' '), '|', parts[1] || '');
         group.forEach(function (x, i) {
-          if (r.value.charAt(i) !== 'N') return;
+          if (marks.charAt(i) !== 'N') return;
           const dest = path.join(FP.paths.cache, path.basename(x.file));
+          FP.mkdirp(FP.paths.cache);
           try {
-            FP.mkdirp(FP.paths.cache);
-            try { fs.renameSync(x.file, dest); }
-            catch (e) { fs.copyFileSync(x.file, dest); fs.unlinkSync(x.file); }
-            const t = new Date(); try { fs.utimesSync(dest, t, t); } catch (e) {}
-            drop.add(x.file);
-          } catch (e) { /* arquivo ainda preso pelo Premiere: tenta na proxima */ }
+            fs.renameSync(x.file, dest);
+          } catch (e) {
+            // o Premiere ainda segura o arquivo: tenta de novo na proxima conferencia
+            FP.log('  nao deu para mover', path.basename(x.file), '-', e.code || e.message);
+            return;
+          }
+          const t = new Date(); try { fs.utimesSync(dest, t, t); } catch (e) {}
+          FP.log('  devolvida ao cache:', path.basename(x.file));
+          drop.add(x.file);
         });
       }
       l = usedList().filter(function (x) { return now - x.t < WATCH_MS && has(x.file) && !drop.has(x.file); });
@@ -179,9 +188,13 @@
   prune();
   // Confere logo depois de cada mudanca na sequencia (o Premiere avisa) e, de reserva, a cada 30 s.
   let soon = 0;
-  function sweepSoon() { clearTimeout(soon); soon = setTimeout(sweep, 1000); }
-  try { window.__adobe_cep__.addEventListener('com.revmpt.foreverpin.structure', sweepSoon); } catch (e) {}
-  FP.host('fp_bindEvents');
+  let gotEvent = false;
+  function sweepSoon() {
+    if (!gotEvent) { gotEvent = true; FP.log('aviso do Premiere: recebido'); }
+    clearTimeout(soon); soon = setTimeout(sweep, 1000);
+  }
+  try { window.__adobe_cep__.addEventListener('com.revmpt.foreverpin.structure', sweepSoon); } catch (e) { FP.log('aviso do Premiere: nao deu para escutar', e.message); }
+  FP.host('fp_bindEvents').then(function (r) { FP.log('aviso do Premiere:', r.ok ? 'ligado' : 'falhou ' + r.error); });
   setTimeout(sweep, 5 * 1000);
   setInterval(function () { if (usedList().length) sweep(); }, 30 * 1000);
 
