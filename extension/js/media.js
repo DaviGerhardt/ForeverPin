@@ -80,6 +80,63 @@
     return kept;
   }
 
+  // ---------- o que foi desfeito (Ctrl+Z) volta para o cache ----------
+  // Cada midia levada para a pasta permanente fica anotada (arquivo + projeto) por 24 h.
+  // De tempos em tempos o ForeverPin pergunta ao Premiere se ela ainda esta em alguma
+  // sequencia daquele projeto. Se nao estiver, tira do painel Projeto e devolve ao cache.
+  // So confere projetos abertos: midia de projeto fechado nunca e tocada.
+  const WATCH_MS = 24 * 60 * 60 * 1000;
+  function usedList() { return FP.readJSON(FP.paths.used, []); }
+  function saveUsed(l) { try { FP.writeJSON(FP.paths.used, l); } catch (e) {} }
+
+  function record(file) {
+    const l = usedList().filter(function (x) { return x.file !== file; });
+    const entry = { file: file, t: Date.now(), project: null };
+    l.push(entry);
+    saveUsed(l);
+    // o projeto ativo e onde a midia entrou
+    FP.host('fp_projectPath').then(function (r) {
+      if (!r.ok || !r.value) return;
+      const l2 = usedList();
+      const e = l2.find(function (x) { return x.file === file && x.t === entry.t; });
+      if (e) { e.project = r.value; saveUsed(l2); }
+    });
+  }
+
+  let sweeping = false;
+  async function sweep() {
+    if (sweeping) return;
+    sweeping = true;
+    try {
+      const now = Date.now();
+      let l = usedList().filter(function (x) { return now - x.t < WATCH_MS && has(x.file); });
+      const byProj = {};
+      l.forEach(function (x) {
+        if (x.project && now - x.t > 60 * 1000) (byProj[x.project] = byProj[x.project] || []).push(x);
+      });
+      const drop = new Set();
+      for (const proj of Object.keys(byProj)) {
+        const group = byProj[proj];
+        const r = await FP.host('fp_check', [proj, group.map(function (x) { return x.file; }).join('\n')]);
+        if (!r.ok) continue;
+        group.forEach(function (x, i) {
+          if (r.value.charAt(i) !== 'N') return;
+          const dest = path.join(FP.paths.cache, path.basename(x.file));
+          try {
+            FP.mkdirp(FP.paths.cache);
+            try { fs.renameSync(x.file, dest); }
+            catch (e) { fs.copyFileSync(x.file, dest); fs.unlinkSync(x.file); }
+            const t = new Date(); try { fs.utimesSync(dest, t, t); } catch (e) {}
+            drop.add(x.file);
+          } catch (e) { /* arquivo ainda preso pelo Premiere: tenta na proxima */ }
+        });
+      }
+      l = usedList().filter(function (x) { return now - x.t < WATCH_MS && has(x.file) && !drop.has(x.file); });
+      saveUsed(l);
+      if (drop.size) prune();
+    } finally { sweeping = false; }
+  }
+
   async function insert(item) {
     await fetch(item);
     const file = keep(item);
@@ -89,6 +146,7 @@
       file, item.isVideo ? '1' : '0', c.trackMode, c.track, c.duration, c.fit, item.width, item.height,
     ]);
     if (!r.ok) throw new Error(r.error);
+    record(file);
     return r.value; // "V3"
   }
 
@@ -103,11 +161,14 @@
     dt.setData('com.adobe.cep.dnd.file.0', file);
     dt.setData('text/uri-list', 'file:///' + file.replace(/\\/g, '/'));
     dt.setData('text/plain', file);
+    record(file);
     return true;
   }
 
   FP.mkdirp(FP.paths.cache);
   prune();
+  setTimeout(sweep, 20 * 1000);
+  setInterval(sweep, 3 * 60 * 1000);
 
-  FP.media = { fetch, insert, ready, dragData, prune };
+  FP.media = { fetch, insert, ready, dragData, prune, sweep };
 })();

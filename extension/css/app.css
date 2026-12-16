@@ -62,10 +62,10 @@ code { font: 11.5px "Cascadia Mono", Consolas, monospace; background: var(--surf
 /* ---------- topo ---------- */
 .top { height: 46px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; }
 .brand { display: flex; align-items: center; gap: 8px; font: 600 13.5px var(--font-d); letter-spacing: .1px; white-space: nowrap; }
-.logo { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
-.logo svg { width: 15px; height: 15px; stroke-width: 2; }
-.logo.big { width: 52px; height: 52px; border-radius: 16px; }
-.logo.big svg { width: 28px; height: 28px; }
+.logo { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border); }
+.logo svg { width: 18px; height: 18px; }
+.logo.big { width: 64px; height: 64px; border-radius: 19px; }
+.logo.big svg { width: 44px; height: 44px; }
 .seg { display: flex; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-left: auto; }
 .seg button { height: 26px; padding: 0 11px; border-radius: 7px; color: var(--muted); font-weight: 500; font-size: 12.5px; transition: background var(--dur), color var(--dur); }
 .seg button:hover { color: var(--text); }

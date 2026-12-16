@@ -146,3 +146,89 @@ function fp_insert(path, isVideo, mode, trackNum, dur, fit, w, h) {
         return fp_err(String(e));
     }
 }
+
+// ---------- limpeza do que foi desfeito (Ctrl+Z) ou apagado da timeline ----------
+
+function fp_projectPath() {
+    try { return "OK|" + app.project.path; } catch (e) { return fp_err(String(e)); }
+}
+
+function fp_findProject(projPath) {
+    var target = fp_norm(projPath);
+    for (var i = 0; i < app.projects.numProjects; i++) {
+        var p = app.projects[i];
+        try { if (fp_norm(p.path) === target) return p; } catch (e) {}
+    }
+    return null;
+}
+
+// Marca em "set" todos os arquivos usados em alguma sequencia do projeto.
+function fp_collectUsed(proj, set) {
+    for (var s = 0; s < proj.sequences.numSequences; s++) {
+        var seq = proj.sequences[s];
+        var groups = [seq.videoTracks, seq.audioTracks];
+        for (var g = 0; g < groups.length; g++) {
+            for (var t = 0; t < groups[g].numTracks; t++) {
+                var tr = groups[g][t];
+                for (var c = 0; c < tr.clips.numItems; c++) {
+                    try {
+                        var pi = tr.clips[c].projectItem;
+                        if (pi) set[fp_norm(pi.getMediaPath())] = true;
+                    } catch (e) {}
+                }
+            }
+        }
+    }
+}
+
+// Tira do painel Projeto (pasta ForeverPin) os itens desses arquivos.
+function fp_removeItems(proj, list) {
+    var root = proj.rootItem, bin = null, i, j;
+    for (i = 0; i < root.children.numItems; i++) {
+        var c0 = root.children[i];
+        if (c0 && c0.type === ProjectItemType.BIN && c0.name === FP_BIN_NAME) { bin = c0; break; }
+    }
+    if (!bin) return;
+    var victims = [];
+    for (i = 0; i < bin.children.numItems; i++) {
+        var c = bin.children[i];
+        try {
+            if (c && c.type === ProjectItemType.CLIP) {
+                var mp = fp_norm(c.getMediaPath());
+                for (j = 0; j < list.length; j++) { if (mp === list[j]) { victims.push(c); break; } }
+            }
+        } catch (e) {}
+    }
+    if (!victims.length) return;
+    var trash = bin.createBin("_foreverpin_remover");
+    if (!trash || trash.type !== ProjectItemType.BIN) {
+        trash = null;
+        for (i = 0; i < bin.children.numItems; i++) {
+            if (bin.children[i].name === "_foreverpin_remover") { trash = bin.children[i]; break; }
+        }
+    }
+    if (!trash) return;
+    for (i = 0; i < victims.length; i++) { try { victims[i].moveBin(trash); } catch (e) {} }
+    trash.deleteBin();
+}
+
+// projPath: projeto onde a midia foi usada | filesStr: arquivos separados por "\n"
+// Resposta: uma letra por arquivo: U (esta numa sequencia), N (nao esta: foi tirado do projeto), ? (projeto fechado)
+function fp_check(projPath, filesStr) {
+    try {
+        var files = String(filesStr).split("\n"), out = [], i;
+        var proj = fp_findProject(projPath);
+        if (!proj) { for (i = 0; i < files.length; i++) out.push("?"); return "OK|" + out.join(""); }
+        var used = {};
+        fp_collectUsed(proj, used);
+        var unused = [];
+        for (i = 0; i < files.length; i++) {
+            var f = fp_norm(files[i]);
+            if (used[f]) out.push("U"); else { out.push("N"); unused.push(f); }
+        }
+        if (unused.length) fp_removeItems(proj, unused);
+        return "OK|" + out.join("");
+    } catch (e) {
+        return fp_err(String(e));
+    }
+}

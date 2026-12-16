@@ -22,6 +22,7 @@
     data: dataDir,
     config: path.join(dataDir, 'config.json'),
     session: path.join(dataDir, 'session.json'),
+    used: path.join(dataDir, 'usados.json'),
     profile: path.join(dataDir, 'navegador'),
     backup: path.join(dataDir, 'backup'),
     temp: path.join(os.tmpdir(), 'ForeverPin'),
