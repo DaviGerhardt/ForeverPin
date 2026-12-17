@@ -506,6 +506,8 @@
     b.onclick = function () {
       const wasVideo = FP.config.filter === 'video';
       FP.config.filter = b.dataset.f; FP.saveConfig(); paintChips();
+      // no Historico, os filtros voltam para o feed do Pinterest
+      if (S.view === 'history') { setView('home'); return; }
       // na busca, "Videos" usa a busca de videos do Pinterest: recarrega
       if (S.view === 'search' && wasVideo !== (FP.config.filter === 'video')) { setView('search', { query: S.query }); return; }
       if (S.dryStop) { S.dryStop = false; S.done = !S.bookmark; }

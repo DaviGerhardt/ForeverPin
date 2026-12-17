@@ -1,4 +1,4 @@
 {
-  "version": "0.4.3",
-  "notes": "Novo: Historico com as ultimas midias que voce usou. Passe o mouse e clique no x para tirar uma, ou use Limpar para apagar tudo. A pasta ForeverPin some do projeto quando fica vazia."
+  "version": "0.4.4",
+  "notes": "No Historico, clicar em Tudo, Imagens, Videos ou PNG volta para o feed do Pinterest."
 }
