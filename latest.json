@@ -1,4 +1,4 @@
 {
-  "version": "0.4.1",
-  "notes": "Enquanto voce digita na busca, o Enter e o espaco ficam so no ForeverPin: o video na timeline nao da mais play. Fora da busca, os atalhos do Premiere funcionam normal."
+  "version": "0.4.2",
+  "notes": "Desistiu de uma midia e apagou da timeline? Ela sai do projeto, sem virar midia offline. Midias arrastadas agora tambem vao para a pasta ForeverPin no projeto."
 }

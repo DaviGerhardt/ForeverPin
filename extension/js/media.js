@@ -124,8 +124,10 @@
         if (!r.ok) { FP.log('conferencia falhou:', r.error); continue; }
         const parts = r.value.split('|');
         const marks = parts[0];
-        if (/N/.test(marks)) FP.log('conferencia:', group.map(function (x, i) { return path.basename(x.file) + '=' + marks.charAt(i); }).join(' '), '|', parts[1] || '');
+        if (/[NK]/.test(marks)) FP.log('conferencia:', group.map(function (x, i) { return path.basename(x.file) + '=' + marks.charAt(i); }).join(' '), '|', parts[1] || '');
         group.forEach(function (x, i) {
+          // K: continua em algum projeto, entao o arquivo fica onde esta (nada de midia offline)
+          if (marks.charAt(i) === 'K') { FP.log('  mantida (ainda esta no projeto):', path.basename(x.file)); drop.add(x.file); return; }
           if (marks.charAt(i) !== 'N') return;
           const dest = path.join(FP.paths.cache, path.basename(x.file));
           FP.mkdirp(FP.paths.cache);
@@ -180,8 +182,19 @@
     const file = keptFile(item);
     const l = usedList();
     const e = l.find(function (x) { return x.file === file; });
-    if (e) { e.after = Date.now() + 1500; saveUsed(l); }
-    setTimeout(sweep, 1800);
+    if (e) { e.after = Date.now() + 4000; saveUsed(l); }
+    setTimeout(sweep, 4500);
+    organize(file, 0);
+  }
+
+  // Ao arrastar, o Premiere importa a midia solta no projeto: leva para a pasta ForeverPin.
+  function organize(file, tries) {
+    setTimeout(async function () {
+      const r = await FP.host('fp_organize', [file]);
+      if (!r.ok) { FP.log('organizar falhou:', r.error); return; }
+      if (r.value === '0') { if (tries < 6) organize(file, tries + 1); return; } // ainda importando
+      if (r.value !== 'ja') FP.log('na pasta ForeverPin:', path.basename(file));
+    }, tries ? 1500 : 700);
   }
 
   FP.mkdirp(FP.paths.cache);

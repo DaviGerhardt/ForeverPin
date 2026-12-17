@@ -181,43 +181,88 @@ function fp_collectUsed(proj, set) {
     }
 }
 
-// Tira do painel Projeto (pasta ForeverPin) os itens desses arquivos.
-// Devolve um texto curto dizendo o que aconteceu (vai para o registro).
-function fp_removeItems(proj, list) {
-    var root = proj.rootItem, bin = null, i, j;
+var FP_TRASH_NAME = "_foreverpin_remover";
+
+// Pasta ForeverPin na raiz de um projeto (cria se "create").
+function fp_binOf(proj, create) {
+    var root = proj.rootItem, i;
     for (i = 0; i < root.children.numItems; i++) {
-        var c0 = root.children[i];
-        if (c0 && c0.type === ProjectItemType.BIN && c0.name === FP_BIN_NAME) { bin = c0; break; }
+        var c = root.children[i];
+        if (c && c.type === ProjectItemType.BIN && c.name === FP_BIN_NAME) return c;
     }
-    if (!bin) return "sem pasta ForeverPin";
-    var victims = [];
-    for (i = 0; i < bin.children.numItems; i++) {
+    if (!create) return null;
+    var b = root.createBin(FP_BIN_NAME);
+    if (b && b.type === ProjectItemType.BIN) return b;
+    for (i = 0; i < root.children.numItems; i++) {
+        if (root.children[i].name === FP_BIN_NAME && root.children[i].type === ProjectItemType.BIN) return root.children[i];
+    }
+    return null;
+}
+
+// Junta todos os itens de midia do projeto (em qualquer pasta) cujo arquivo esta em "want".
+// Cada achado: { item, inFP } (inFP = esta dentro da pasta ForeverPin).
+function fp_walk(bin, want, out, inFP, inner) {
+    for (var i = 0; i < bin.children.numItems; i++) {
         var c = bin.children[i];
+        if (!c) continue;
         try {
-            if (c && c.type === ProjectItemType.CLIP) {
+            if (c.type === ProjectItemType.BIN) {
+                if (c.name === FP_TRASH_NAME) continue;
+                fp_walk(c, want, out, inFP || (!inner && c.name === FP_BIN_NAME), true);
+            } else {
                 var mp = fp_norm(c.getMediaPath());
-                for (j = 0; j < list.length; j++) { if (mp === list[j]) { victims.push(c); break; } }
+                if (want[mp]) out.push({ item: c, path: mp, inFP: inFP });
             }
         } catch (e) {}
     }
-    if (!victims.length) return "nada para tirar do projeto";
-    var trash = bin.createBin("_foreverpin_remover");
+}
+
+function fp_set(list) {
+    var s = {};
+    for (var i = 0; i < list.length; i++) s[fp_norm(list[i])] = true;
+    return s;
+}
+
+// Tira do projeto (de qualquer pasta) os itens desses arquivos.
+// Devolve um texto curto dizendo o que aconteceu (vai para o registro).
+function fp_removeItems(proj, list) {
+    var found = [], i;
+    fp_walk(proj.rootItem, fp_set(list), found, false);
+    if (!found.length) return "nada para tirar do projeto";
+    var root = proj.rootItem, trash = root.createBin(FP_TRASH_NAME);
     if (!trash || trash.type !== ProjectItemType.BIN) {
         trash = null;
-        for (i = 0; i < bin.children.numItems; i++) {
-            if (bin.children[i].name === "_foreverpin_remover") { trash = bin.children[i]; break; }
+        for (i = 0; i < root.children.numItems; i++) {
+            if (root.children[i].name === FP_TRASH_NAME) { trash = root.children[i]; break; }
         }
     }
     if (!trash) return "nao consegui criar a pasta temporaria";
     var moved = 0, err = "";
-    for (i = 0; i < victims.length; i++) { try { victims[i].moveBin(trash); moved++; } catch (e) { err = String(e); } }
+    for (i = 0; i < found.length; i++) { try { found[i].item.moveBin(trash); moved++; } catch (e) { err = String(e); } }
     var del = "ok";
     try { trash.deleteBin(); } catch (e2) { del = String(e2); }
-    return "tirados " + moved + "/" + victims.length + (err ? " (" + err + ")" : "") + ", apagar pasta: " + del;
+    return "tirados " + moved + "/" + found.length + (err ? " (" + err + ")" : "") + ", apagar pasta: " + del;
+}
+
+// Algum projeto aberto (fora "except") ainda tem esse arquivo?
+function fp_inOtherProject(except, file) {
+    var want = {}; want[file] = true;
+    for (var i = 0; i < app.projects.numProjects; i++) {
+        var p = app.projects[i];
+        try {
+            if (fp_norm(p.path) === fp_norm(except.path)) continue;
+            var out = [];
+            fp_walk(p.rootItem, want, out, false);
+            if (out.length) return true;
+        } catch (e) {}
+    }
+    return false;
 }
 
 // projPath: projeto onde a midia foi usada | filesStr: arquivos separados por "\n"
-// Resposta: uma letra por arquivo: U (esta numa sequencia), N (nao esta: foi tirado do projeto), ? (projeto fechado)
+// Resposta: uma letra por arquivo:
+//   U esta numa sequencia | N saiu do projeto (o arquivo pode ir para o cache)
+//   K nao esta na timeline, mas continua em algum projeto (o arquivo fica) | ? projeto fechado
 function fp_check(projPath, filesStr) {
     try {
         var files = String(filesStr).split("\n"), out = [], i;
@@ -230,8 +275,40 @@ function fp_check(projPath, filesStr) {
             var f = fp_norm(files[i]);
             if (used[f]) out.push("U"); else { out.push("N"); unused.push(f); }
         }
-        var info = unused.length ? fp_removeItems(proj, unused) : "";
+        if (!unused.length) return "OK|" + out.join("") + "|";
+        var info = fp_removeItems(proj, unused);
+        // confere de novo: so libera o arquivo se ele saiu mesmo do projeto
+        var left = [];
+        fp_walk(proj.rootItem, fp_set(unused), left, false);
+        var still = {};
+        for (i = 0; i < left.length; i++) still[left[i].path] = true;
+        for (i = 0; i < files.length; i++) {
+            if (out[i] !== "N") continue;
+            var g = fp_norm(files[i]);
+            if (still[g] || fp_inOtherProject(proj, g)) out[i] = "K";
+        }
         return "OK|" + out.join("") + "|" + info;
+    } catch (e) {
+        return fp_err(String(e));
+    }
+}
+
+// Depois de arrastar: o Premiere importa a midia solta no projeto.
+// Coloca dentro da pasta ForeverPin. Resposta: "OK|<movidos>" ou "OK|0" se ainda nao achou.
+function fp_organize(filesStr) {
+    try {
+        var proj = app.project;
+        if (!proj) return "OK|0";
+        var found = [], i, n = 0;
+        fp_walk(proj.rootItem, fp_set(String(filesStr).split("\n")), found, false);
+        var loose = [];
+        for (i = 0; i < found.length; i++) if (!found[i].inFP) loose.push(found[i].item);
+        if (!found.length) return "OK|0";
+        if (!loose.length) return "OK|ja";
+        var bin = fp_binOf(proj, true);
+        if (!bin) return fp_err("sem pasta ForeverPin");
+        for (i = 0; i < loose.length; i++) { try { loose[i].moveBin(bin); n++; } catch (e) {} }
+        return "OK|" + n;
     } catch (e) {
         return fp_err(String(e));
     }
