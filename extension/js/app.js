@@ -240,6 +240,13 @@
     S.items = []; S.seen = new Set(); S.dry = 0; S.dryStop = false;
     Object.assign(S, extra || {});
     feedEl.scrollTop = 0;
+    chrome(view);
+    relayout();
+    load();
+  }
+
+  // Botoes e textos de cada tela
+  function chrome(view) {
     const boardsMode = view === 'boards';
     boardsEl.hidden = !boardsMode;
     colsEl.hidden = boardsMode;
@@ -254,8 +261,30 @@
       view === 'board' ? S.board.name :
       view === 'pin' ? 'Pin' : '';
     emptyEl.hidden = true;
-    relayout();
-    load();
+  }
+
+  // Feed guardado ao abrir o Historico: ao sair, volta igualzinho (sem recarregar).
+  let savedFeed = null;
+  function openHistory() {
+    savedFeed = {
+      view: S.view, query: S.query, board: S.board, pinId: S.pinId, bookmark: S.bookmark, done: S.done,
+      items: S.items, seen: S.seen, dry: S.dry, dryStop: S.dryStop, scroll: feedEl.scrollTop, q: q.value,
+    };
+    q.value = ''; closeSuggest();
+    setView('history');
+  }
+  function closeHistory() {
+    const f = savedFeed; savedFeed = null;
+    if (!f || f.view === 'history') { setView('home'); return; }
+    S.token++;
+    S.view = f.view; S.query = f.query; S.board = f.board; S.pinId = f.pinId;
+    S.bookmark = f.bookmark; S.done = f.done; S.loading = false;
+    S.items = f.items; S.seen = f.seen; S.dry = f.dry || 0; S.dryStop = f.dryStop;
+    q.value = f.q || '';
+    chrome(S.view);
+    if (S.view === 'boards') { S.items.forEach(addBoard); } else relayout();
+    feedEl.scrollTop = f.scroll || 0;
+    maybeMore();
   }
 
   async function fetchPage() {
@@ -505,9 +534,10 @@
   document.querySelectorAll('#chips button[data-f]').forEach(function (b) {
     b.onclick = function () {
       const wasVideo = FP.config.filter === 'video';
+      const sameFilter = FP.config.filter === b.dataset.f;
       FP.config.filter = b.dataset.f; FP.saveConfig(); paintChips();
-      // no Historico, os filtros voltam para o feed do Pinterest
-      if (S.view === 'history') { setView('home'); return; }
+      // no Historico, os filtros voltam para o feed de antes, do jeito que estava
+      if (S.view === 'history') { closeHistory(); if (sameFilter) return; }
       // na busca, "Videos" usa a busca de videos do Pinterest: recarrega
       if (S.view === 'search' && wasVideo !== (FP.config.filter === 'video')) { setView('search', { query: S.query }); return; }
       if (S.dryStop) { S.dryStop = false; S.done = !S.bookmark; }
@@ -518,8 +548,7 @@
   });
 
   $('chipHist').onclick = function () {
-    if (S.view === 'history') { setView('home'); return; }
-    q.value = ''; closeSuggest(); setView('history');
+    if (S.view === 'history') closeHistory(); else openHistory();
   };
   let clearTimer = 0;
   $('btnHistClear').onclick = function () {

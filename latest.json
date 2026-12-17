@@ -1,4 +1,4 @@
 {
-  "version": "0.4.4",
-  "notes": "No Historico, clicar em Tudo, Imagens, Videos ou PNG volta para o feed do Pinterest."
+  "version": "0.4.5",
+  "notes": "Ao sair do Historico, o feed volta exatamente como estava, sem recarregar. O feed so atualiza na seta de atualizar ou no logo."
 }
