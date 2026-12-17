@@ -1,4 +1,4 @@
 {
-  "version": "0.4.0",
-  "notes": "Videos tocam sem som quando voce passa o mouse em cima. Carregamento com blocos no formato do mosaico, em vez dos pontinhos. Saiu a aba Pastas: o topo ficou mais limpo (clique no logo para voltar ao feed)."
+  "version": "0.4.1",
+  "notes": "Enquanto voce digita na busca, o Enter e o espaco ficam so no ForeverPin: o video na timeline nao da mais play. Fora da busca, os atalhos do Premiere funcionam normal."
 }

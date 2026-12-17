@@ -210,4 +210,32 @@
   };
 
   FP.sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  // Teclado: enquanto um campo de texto do painel esta em foco, as teclas
+  // ficam no painel (Enter, espaco, letras...) e nao chegam ao Premiere,
+  // entao o video nao da play. Fora do campo, os atalhos voltam ao normal.
+  (function () {
+    const codes = [8, 13, 27, 32, 35, 36, 37, 38, 39, 40, 46];
+    for (let c = 48; c <= 57; c++) codes.push(c);    // 0-9
+    for (let c = 65; c <= 90; c++) codes.push(c);    // A-Z
+    for (let c = 96; c <= 111; c++) codes.push(c);   // teclado numerico
+    [186, 187, 188, 189, 190, 191, 192, 193, 194, 219, 220, 221, 222, 226].forEach(function (c) { codes.push(c); });
+    const list = [];
+    codes.forEach(function (c) { list.push({ keyCode: c }); list.push({ keyCode: c, shiftKey: true }); });
+    [65, 67, 86, 88, 89, 90, 8, 46, 37, 39, 36, 35].forEach(function (c) {
+      list.push({ keyCode: c, ctrlKey: true }); list.push({ keyCode: c, ctrlKey: true, shiftKey: true });
+    });
+    const TYPING = JSON.stringify(list);
+    let on = false;
+    function isField(el) {
+      return !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit)$/i.test(el.type)));
+    }
+    function set(want) {
+      if (want === on) return;
+      on = want;
+      try { window.__adobe_cep__.registerKeyEventsInterest(want ? TYPING : '[]'); } catch (e) {}
+    }
+    document.addEventListener('focusin', function (ev) { set(isField(ev.target)); });
+    document.addEventListener('focusout', function () { setTimeout(function () { set(isField(document.activeElement)); }, 0); });
+  })();
 })();
