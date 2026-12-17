@@ -23,6 +23,7 @@
     config: path.join(dataDir, 'config.json'),
     session: path.join(dataDir, 'session.json'),
     used: path.join(dataDir, 'usados.json'),
+    history: path.join(dataDir, 'historico.json'),
     log: path.join(dataDir, 'registro.txt'),
     profile: path.join(dataDir, 'navegador'),
     backup: path.join(dataDir, 'backup'),

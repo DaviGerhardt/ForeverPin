@@ -93,10 +93,21 @@ code { font: 11.5px "Cascadia Mono", Consolas, monospace; background: var(--surf
 .search input, .search input[type=text] { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; color: var(--text); padding: 0; }
 .search input::placeholder { color: var(--faint); }
 
-.chips { display: flex; align-items: center; gap: 6px; padding: 0 10px 8px; flex: none; overflow: hidden; }
+.chips { display: flex; align-items: center; gap: 6px; padding: 0 10px 8px; flex: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; }
 .chips button { height: 24px; padding: 0 10px; border-radius: 12px; font-size: 12px; color: var(--muted); border: 1px solid var(--border); transition: background var(--dur), color var(--dur), border-color var(--dur); }
 .chips button:hover { color: var(--text); border-color: var(--border-2); }
 .chips button.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.chips button.hist { display: inline-flex; align-items: center; gap: 4px; }
+.chips button.hist svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
+.chips .linkbtn { border: 0; padding: 0 4px; color: var(--faint); flex: none; }
+.chips .linkbtn:hover { color: var(--text); }
+.chips .linkbtn.warn { color: #F08A8A; }
+.tile .del { position: absolute; right: 7px; top: 7px; width: 22px; height: 22px; border-radius: 11px; background: rgba(14,16,20,.72); backdrop-filter: blur(6px); color: var(--text); display: grid; place-items: center; opacity: 0; transition: opacity var(--dur), background var(--dur); z-index: 3; }
+.tile:hover .del { opacity: 1; }
+.tile .del:hover { background: rgba(40,42,50,.95); }
+.tile .del svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; }
 .crumb { margin-left: auto; color: var(--faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
 /* ---------- feed ---------- */
@@ -218,3 +229,11 @@ select { padding-right: 4px; }
 
 @media (max-width: 480px) { .hint { display: none; } }
 @media (max-width: 360px) { .brand span:last-child { display: none; } }
+
+/* painel estreito: Historico vira so o relogio, para caber junto dos filtros */
+@media (max-width: 360px) {
+  .chips button.hist { padding: 0 7px; }
+  .chips button.hist span { display: none; }
+  .chips button { padding: 0 8px; }
+  .chips { gap: 4px; padding: 0 8px 8px; }
+}

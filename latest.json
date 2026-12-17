@@ -1,4 +1,4 @@
 {
-  "version": "0.4.2",
-  "notes": "Desistiu de uma midia e apagou da timeline? Ela sai do projeto, sem virar midia offline. Midias arrastadas agora tambem vao para a pasta ForeverPin no projeto."
+  "version": "0.4.3",
+  "notes": "Novo: Historico com as ultimas midias que voce usou. Passe o mouse e clique no x para tirar uma, ou use Limpar para apagar tudo. A pasta ForeverPin some do projeto quando fica vazia."
 }

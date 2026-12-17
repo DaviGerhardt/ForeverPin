@@ -20,9 +20,28 @@
 
   function svg(id) { return '<svg><use href="#' + id + '"/></svg>'; }
 
+  // ---------- historico: ultimas midias usadas (so as informacoes do Pin, nao os arquivos) ----------
+  const H = {
+    MAX: 60,
+    list: function () {
+      try { const l = JSON.parse(FP.node.fs.readFileSync(FP.paths.history, 'utf8')); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+    },
+    save: function (l) {
+      try { FP.mkdirp(FP.paths.data); FP.node.fs.writeFileSync(FP.paths.history, JSON.stringify(l)); } catch (e) {}
+    },
+    add: function (it) {
+      if (!it || !it.id) return;
+      const l = H.list().filter(function (x) { return x.id !== it.id; });
+      l.unshift(it);
+      H.save(l.slice(0, H.MAX));
+    },
+    remove: function (id) { H.save(H.list().filter(function (x) { return x.id !== id; })); },
+    clear: function () { H.save([]); },
+  };
+
   // ---------- estado ----------
   const S = {
-    view: 'home',      // home | search | boards | board | pin
+    view: 'home',      // home | search | boards | board | pin | history
     query: '',
     board: null,
     bookmark: null,
@@ -101,6 +120,20 @@
     img.dataset.src = it.thumb;
     img.onload = function () { img.classList.add('ok'); };
     el.querySelector('.title').textContent = it.title;
+    if (S.view === 'history') {
+      const del = document.createElement('button');
+      del.className = 'del'; del.title = 'Tirar do histórico'; del.innerHTML = svg('i-x');
+      del.draggable = false;
+      del.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
+      del.addEventListener('dblclick', function (ev) { ev.stopPropagation(); });
+      del.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        H.remove(it.id);
+        S.items = S.items.filter(function (x) { return x.id !== it.id; });
+        relayout();
+      });
+      el.appendChild(del);
+    }
 
     let hoverTimer = 0;
     el.addEventListener('mouseenter', function () {
@@ -111,15 +144,17 @@
     });
     el.addEventListener('mouseleave', function () { clearTimeout(hoverTimer); stopPreview(el); });
 
+    let dragOk = false;
     el.addEventListener('dragstart', function (ev) {
-      if (!FP.media.dragData(ev, it)) {
+      dragOk = FP.media.dragData(ev, it);
+      if (!dragOk) {
         ev.preventDefault();
         prefetch(it, el).then(function () { toast('Pronto — pode arrastar.', 'ok'); }).catch(function () {});
         toast(it.isVideo ? 'Baixando o vídeo… arraste de novo em um instante' : 'Baixando… arraste de novo em um instante');
       }
     });
 
-    el.addEventListener('dragend', function () { FP.media.dropped(it); });
+    el.addEventListener('dragend', function () { FP.media.dropped(it); if (dragOk) H.add(it); dragOk = false; });
     el.addEventListener('dblclick', function (ev) { ev.preventDefault(); insert(it, el); });
     el.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     return el;
@@ -187,6 +222,7 @@
       el.classList.add('busy');
       const where = await FP.media.insert(it);
       el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+      H.add(it);
       toast('Inserido em ' + where, 'ok');
     } catch (e) {
       if (e && e.message) toast(e.message, 'err');
@@ -211,6 +247,8 @@
     boardsEl.innerHTML = '';
     $('btnBack').hidden = view !== 'board';
     $('btnClear').hidden = !(view === 'search' || view === 'pin');
+    $('chipHist').classList.toggle('on', view === 'history');
+    const hc = $('btnHistClear'); hc.hidden = view !== 'history'; hc.textContent = 'Limpar'; hc.classList.remove('warn');
     $('crumb').textContent =
       view === 'search' ? 'Resultados para “' + S.query + '”' :
       view === 'board' ? S.board.name :
@@ -223,6 +261,7 @@
   async function fetchPage() {
     switch (S.view) {
       case 'home': return P.home(S.bookmark);
+      case 'history': return { items: H.list(), bookmark: null };
       case 'search': return P.search(S.query, S.bookmark, FP.config.filter === 'video' ? 'videos' : 'pins');
       case 'board': return P.board(S.board, S.bookmark);
       case 'pin': {
@@ -299,7 +338,9 @@
         S.view === 'home' ? 'Faça uma busca para ver mais ' + what + '.' : 'Tente “Tudo” ou outra busca.');
       return;
     }
-    if (!S.items.length && S.done) showEmpty('Nada por aqui', S.view === 'search' ? 'Tente outra busca.' : '');
+    if (S.view === 'history') $('btnHistClear').hidden = !S.items.length;
+    if (S.view === 'history' && !S.items.length) showEmpty('Nada no histórico', 'As mídias que você usar aparecem aqui.');
+    else if (!S.items.length && S.done) showEmpty('Nada por aqui', S.view === 'search' ? 'Tente outra busca.' : '');
     else if (S.items.length && !visibleCount() && S.done) showEmpty('Nada com esse filtro', 'Escolha “Tudo” para ver tudo.');
     else emptyEl.hidden = true;
   }
@@ -459,9 +500,9 @@
 
   // ---------- filtros ----------
   function paintChips() {
-    document.querySelectorAll('#chips button').forEach(function (b) { b.classList.toggle('on', b.dataset.f === FP.config.filter); });
+    document.querySelectorAll('#chips button[data-f]').forEach(function (b) { b.classList.toggle('on', b.dataset.f === FP.config.filter); });
   }
-  document.querySelectorAll('#chips button').forEach(function (b) {
+  document.querySelectorAll('#chips button[data-f]').forEach(function (b) {
     b.onclick = function () {
       const wasVideo = FP.config.filter === 'video';
       FP.config.filter = b.dataset.f; FP.saveConfig(); paintChips();
@@ -473,6 +514,25 @@
       if (!S.done && visibleCount() < 12) load();
     };
   });
+
+  $('chipHist').onclick = function () {
+    if (S.view === 'history') { setView('home'); return; }
+    q.value = ''; closeSuggest(); setView('history');
+  };
+  let clearTimer = 0;
+  $('btnHistClear').onclick = function () {
+    const b = this;
+    if (!b.classList.contains('warn')) {
+      b.classList.add('warn'); b.textContent = 'Limpar tudo?';
+      clearTimeout(clearTimer);
+      clearTimer = setTimeout(function () { b.classList.remove('warn'); b.textContent = 'Limpar'; }, 3000);
+      return;
+    }
+    clearTimeout(clearTimer);
+    H.clear();
+    setView('history');
+    toast('Histórico limpo', 'ok');
+  };
 
   // ---------- rodape ----------
   const STEPS = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30];

@@ -241,7 +241,13 @@ function fp_removeItems(proj, list) {
     for (i = 0; i < found.length; i++) { try { found[i].item.moveBin(trash); moved++; } catch (e) { err = String(e); } }
     var del = "ok";
     try { trash.deleteBin(); } catch (e2) { del = String(e2); }
-    return "tirados " + moved + "/" + found.length + (err ? " (" + err + ")" : "") + ", apagar pasta: " + del;
+    // a pasta ForeverPin ficou vazia? sai do projeto tambem
+    var gone = "";
+    try {
+        var fpBin = fp_binOf(proj, false);
+        if (fpBin && moved && fpBin.children.numItems === 0) { fpBin.deleteBin(); gone = ", pasta ForeverPin vazia apagada"; }
+    } catch (e3) {}
+    return "tirados " + moved + "/" + found.length + (err ? " (" + err + ")" : "") + ", apagar pasta: " + del + gone;
 }
 
 // Algum projeto aberto (fora "except") ainda tem esse arquivo?
