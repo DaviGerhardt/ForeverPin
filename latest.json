@@ -1,4 +1,4 @@
 {
-  "version": "0.4.5",
-  "notes": "Ao sair do Historico, o feed volta exatamente como estava, sem recarregar. O feed so atualiza na seta de atualizar ou no logo."
+  "version": "0.4.6",
+  "notes": "No Historico, clique com o botao direito numa midia: Mostrar no Explorador abre a pasta com o arquivo selecionado, e Tirar do historico tira da lista."
 }

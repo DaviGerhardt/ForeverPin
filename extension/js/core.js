@@ -194,6 +194,10 @@
   FP.openFolder = function (dir) {
     try { FP.mkdirp(dir); cp.spawn('explorer.exe', [dir], { detached: true, stdio: 'ignore' }).unref(); } catch (e) {}
   };
+  // Abre o Explorador com o arquivo ja selecionado
+  FP.showFile = function (file) {
+    try { cp.spawn('explorer.exe', ['/select,"' + file + '"'], { detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).unref(); } catch (e) {}
+  };
   FP.openUrl = function (url) {
     try { window.cep.util.openURLInDefaultBrowser(url); }
     catch (e) { try { cp.spawn('cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' }).unref(); } catch (x) {} }

@@ -156,9 +156,52 @@
 
     el.addEventListener('dragend', function () { FP.media.dropped(it); if (dragOk) H.add(it); dragOk = false; });
     el.addEventListener('dblclick', function (ev) { ev.preventDefault(); insert(it, el); });
-    el.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    el.addEventListener('contextmenu', function (ev) {
+      ev.preventDefault();
+      if (S.view === 'history') openCtx(ev, it, el);
+    });
     return el;
   }
+
+  // Menu do botao direito (so no Historico)
+  const ctxEl = $('ctx');
+  let ctxItem = null, ctxTile = null;
+  function openCtx(ev, it, el) {
+    ctxItem = it; ctxTile = el;
+    ctxEl.hidden = false;
+    const w = ctxEl.offsetWidth, h = ctxEl.offsetHeight;
+    ctxEl.style.left = Math.max(6, Math.min(ev.clientX, window.innerWidth - w - 6)) + 'px';
+    ctxEl.style.top = Math.max(6, Math.min(ev.clientY, window.innerHeight - h - 6)) + 'px';
+  }
+  function closeCtx() { ctxEl.hidden = true; ctxItem = null; ctxTile = null; }
+  ctxEl.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
+  ctxEl.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  ctxEl.querySelectorAll('button').forEach(function (b) {
+    b.onclick = async function () {
+      const it = ctxItem, el = ctxTile;
+      closeCtx();
+      if (!it) return;
+      if (b.dataset.act === 'remove') {
+        H.remove(it.id);
+        S.items = S.items.filter(function (x) { return x.id !== it.id; });
+        relayout();
+        return;
+      }
+      try {
+        if (el) el.classList.add('busy');
+        const file = await FP.media.reveal(it);
+        FP.showFile(file);
+      } catch (e) {
+        toast('Não consegui achar o arquivo: ' + e.message, 'err');
+      } finally {
+        if (el) el.classList.remove('busy');
+      }
+    };
+  });
+  document.addEventListener('mousedown', function () { if (!ctxEl.hidden) closeCtx(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !ctxEl.hidden) closeCtx(); });
+  window.addEventListener('blur', function () { if (!ctxEl.hidden) closeCtx(); });
+  feedEl.addEventListener('scroll', function () { if (!ctxEl.hidden) closeCtx(); });
 
   // Previa de video: toca sem som enquanto o mouse esta em cima (so um por vez).
   let previewEl = null;

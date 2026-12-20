@@ -211,5 +211,17 @@
   setTimeout(sweep, 5 * 1000);
   setInterval(function () { if (usedList().length) sweep(); }, 30 * 1000);
 
-  FP.media = { fetch, insert, ready, dragData, dropped, prune, sweep };
+  // Para "Mostrar no Explorador": garante o arquivo na pasta das midias usadas
+  // (se so estiver no cache, leva para la; se o cache ja apagou, baixa de novo).
+  async function reveal(item) {
+    const kept = keptFile(item);
+    if (has(kept)) return kept;
+    if (!has(cacheFile(item))) await fetch(item);
+    const f = keep(item);
+    if (!f) throw new Error('Não consegui salvar o arquivo.');
+    FP.log('mostrar no Explorador:', path.basename(f));
+    return f;
+  }
+
+  FP.media = { fetch, insert, ready, dragData, dropped, prune, sweep, reveal };
 })();
