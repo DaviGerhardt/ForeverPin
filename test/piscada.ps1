@@ -44,4 +44,5 @@ $a = [P]::Ver($h, 'grande', 13, 61, 154, 138, $true, "$an/w164-", 10, "$PWD/out/
 [void][P]::SetForegroundWindow($h); [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 1
 $b = [P]::Ver($h, 'topo', -76, 26, 72, 55, $true, "$an/s55-", 8, "$PWD/out/telas"); "PISCA $b"
 Get-Process | Where-Object { $_.ProcessName -like 'ForeverPin-Setup*' } | Stop-Process -Force
+Get-ChildItem out/telas/piscada-*.png | ForEach-Object { $s=[Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)); for($k=0;$k -lt $s.Length;$k+=4000){ 'FOTO|'+$_.BaseName+'|'+$s.Substring($k,[Math]::Min(4000,$s.Length-$k)) } }
 if ("$a $b" -match 'FALHA') { exit 1 }
