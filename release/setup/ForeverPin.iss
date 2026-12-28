@@ -202,9 +202,9 @@ var W, S, GW, GH, GX, GY, GS: Integer;
 begin
   try
     W := WizardForm.WizardBitmapImage.Width;
-    if W <= 170 then begin GW := 164; GH := 314; GX := 23; GY := 59; GS := 118; end
-    else if W <= 250 then begin GW := 246; GH := 471; GX := 34; GY := 89; GS := 177; end
-    else begin GW := 328; GH := 628; GX := 46; GY := 118; GS := 236; end;
+    if W <= 170 then begin GW := 164; GH := 314; GX := 13; GY := 38; GS := 138; end
+    else if W <= 250 then begin GW := 246; GH := 471; GX := 19; GY := 57; GS := 207; end
+    else begin GW := 328; GH := 628; GX := 26; GY := 76; GS := 276; end;
     Carregar('w' + IntToStr(GW), GS, GS, Boas);
     Lugar(Boas, WizardForm.WizardBitmapImage, GX, GY, GS, GW, GH);
     Fim.Q := Boas.Q; Fim.BW := GS; Fim.BH := GS;

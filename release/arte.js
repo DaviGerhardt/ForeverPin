@@ -54,13 +54,14 @@ const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 
 // cena grande: foto pendurada pelo alfinete
 const cena = (t) => {
   const p = pose(t);
-  return svg(`<g transform="rotate(${n(p.swing)} ${TIP[0]} ${TIP[1]})">
+  // menor e mais embaixo no quadro, para o alfinete caber inteiro quando esta no alto
+  return svg(`<g transform="translate(8.5 17) scale(.83)"><g transform="rotate(${n(p.swing)} ${TIP[0]} ${TIP[1]})">
 <rect x="22" y="31" width="56" height="62" rx="7" fill="#000" opacity=".28" transform="translate(0 2.500)"/>
 <rect x="22" y="30" width="56" height="62" rx="7" fill="url(#card)" stroke="#454A57" stroke-width=".8"/>
 <rect x="27" y="35" width="46" height="42" rx="4" fill="url(#foto)"/>
 <g clip-path="url(#cf)"><circle cx="63" cy="46" r="4.500" fill="#DCE2FF" opacity=".9"/><path d="M22 80 L40 57 L51 69 L60 60 L80 80 Z" fill="#1E2340" opacity=".75"/></g>
 <rect x="27" y="81.500" width="27" height="3" rx="1.500" fill="#5F6470"/><rect x="27" y="86.500" width="17" height="2.400" rx="1.200" fill="#454A57"/></g>
-${ring(p, 30, 1.4)}${pin(p, 0.62)}`);
+${ring(p, 30, 1.4)}${pin(p, 0.62)}</g>`);
 };
 // icone: so o alfinete, com a onda
 const icone = (t) => { const p = pose(t); p.y *= 1.1; return svg(`<g transform="translate(-16 41)">${ring(p, 34, 3)}<g>${pin(p, 1.28)}</g></g>`); };
@@ -76,7 +77,7 @@ const icone = (t) => { const p = pose(t); p.y *= 1.1; return svg(`<g transform="
   };
   const bmp = (png, out, crop) => conv([png].concat(crop ? ['-crop', crop, '+repage'] : [], ['-background', '#2b2b2b', '-flatten', '-type', 'TrueColor', '-define', 'bmp:format=bmp3', 'BMP3:' + out]));
   // onde a cena fica na imagem lateral: os mesmos numeros estao no .iss (IniciarAnimacao)
-  const lugar = (W) => { const s = Math.round(W * 0.72); return { s, x: Math.floor((W - s) / 2), y: Math.round(W * 0.36) }; };
+  const lugar = (W) => { const s = Math.round(W * 0.84); return { s, x: Math.floor((W - s) / 2), y: Math.round(W * 0.232) }; };
   const mosaico = (W, H) => { // mosaico do feed, bem apagado, no fundo
     const g = W * 0.045, c = (W - g * 4) / 3, hs = [[.2, .3, .17, .3], [.29, .2, .3, .2], [.16, .26, .24, .3]]; let o = '';
     hs.forEach((l, i) => { let y = -H * 0.05 * (i + 1); l.concat(l).forEach((h) => { o += `<div style="position:absolute;left:${g + i * (c + g)}px;top:${y}px;width:${c}px;height:${h * H}px;border-radius:${W * 0.04}px;background:#8a9ad8;opacity:.055"></div>`; y += h * H + g; }); });
