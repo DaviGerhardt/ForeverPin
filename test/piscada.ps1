@@ -17,7 +17,15 @@ public class P {
       for (int y = by; y < by + 8; y++) { int i = (oy + y) * sa + (ox + bx) * 3, j = y * sq + bx * 3; for (int k = 0; k < 24; k++) t += Math.Abs(a[i + k] - q[j + k]); }
       double m = t / 192.0; if (m > pior) { pior = m; if (pior >= teto) return pior; } }
     return pior; }
-  static Bitmap Esticar(string f, int s) { using (var o = new Bitmap(f)) { var b = new Bitmap(s, s, PixelFormat.Format24bppRgb); using (var g = Graphics.FromImage(b)) { if (o.Width == s) g.DrawImage(o, new Rectangle(0, 0, s, s), 0, 0, s, s, GraphicsUnit.Pixel); else { g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half; using (var ia = new ImageAttributes()) { ia.SetWrapMode(System.Drawing.Drawing2D.WrapMode.TileFlipXY); g.DrawImage(o, new Rectangle(0, 0, s, s), 0, 0, o.Width, o.Height, GraphicsUnit.Pixel, ia); } } } return b; } }
+  [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr d);
+  [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr d);
+  [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr d, IntPtr o);
+  [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+  [DllImport("gdi32.dll")] static extern int SetStretchBltMode(IntPtr d, int m);
+  [DllImport("gdi32.dll")] static extern bool StretchBlt(IntPtr d, int x, int y, int w, int h, IntPtr o, int ox, int oy, int ow, int oh, uint rop);
+  // estica com a mesma funcao do Windows que o instalador usa (Pintar, no .iss): a comparacao fica exata
+  static Bitmap Esticar(string f, int s) { using (var o = new Bitmap(f)) { var b = new Bitmap(s, s, PixelFormat.Format24bppRgb); using (var g = Graphics.FromImage(b)) {
+    IntPtr d = g.GetHdc(), m = CreateCompatibleDC(d), hb = o.GetHbitmap(), v = SelectObject(m, hb); SetStretchBltMode(d, 4); StretchBlt(d, 0, 0, s, s, m, 0, 0, o.Width, o.Height, 0xCC0020); SelectObject(m, v); DeleteObject(hb); DeleteDC(m); g.ReleaseHdc(d); } return b; } }
   static byte[][] Quadros(string pre, int s) { var q = new byte[60][]; for (int i = 0; i < 60; i++) using (var b = Esticar(pre + i.ToString("00") + ".bmp", s)) q[i] = Px(b); return q; }
   // foto tirada no meio da troca: cima de um quadro, baixo do seguinte
   static double Mistura(byte[] a, int w, int ox, int oy, byte[] q1, byte[] q2, int s) { var m = new byte[q1.Length]; int l = St(s); double melhor = 1e9;
@@ -56,7 +64,7 @@ if (!$h) { throw 'o instalador nao abriu' }
 [void][P]::SetForegroundWindow($h); Start-Sleep 2
 $a = [P]::Ver($h, 'grande', 13, 61, 154, 138, 138, 6, "$an/w164-", 10, "$PWD/out/telas"); "PISCA $a"
 [void][P]::SetForegroundWindow($h); [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 1
-$b = [P]::Ver($h, 'topo', -76, 26, 72, 55, 60, 10, "$an/s55-", 8, "$PWD/out/telas"); "PISCA $b"
+$b = [P]::Ver($h, 'topo', -76, 26, 72, 55, 60, 6, "$an/s55-", 8, "$PWD/out/telas"); "PISCA $b"
 Get-Process | Where-Object { $_.ProcessName -like 'ForeverPin-Setup*' } | Stop-Process -Force
 Get-ChildItem out/telas/piscada-*.png | ForEach-Object { $s=[Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)); for($k=0;$k -lt $s.Length;$k+=4000){ 'FOTO|'+$_.BaseName+'|'+$s.Substring($k,[Math]::Min(4000,$s.Length-$k)) } }
 if ("$a $b" -match 'FALHA|NAO') { exit 1 }
