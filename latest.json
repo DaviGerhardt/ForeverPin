@@ -1,4 +1,4 @@
 {
-  "version": "0.4.6",
-  "notes": "No Historico, clique com o botao direito numa midia: Mostrar no Explorador abre a pasta com o arquivo selecionado, e Tirar do historico tira da lista."
+  "version": "0.4.7",
+  "notes": "Novo instalador para Windows: ForeverPin-Setup.exe, com desinstalador nos Aplicativos do Windows. Quem ja tem o ForeverPin nao precisa reinstalar."
 }

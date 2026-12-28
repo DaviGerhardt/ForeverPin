@@ -72,6 +72,15 @@
 
   function read(p) { try { return fs.readFileSync(p, 'utf8'); } catch (e) { return ''; } }
 
+  // Quem instalou pelo .exe aparece nos Aplicativos do Windows: mostra a versao nova la tambem.
+  function syncWindows(version) {
+    const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{91C07D85-0CB7-4C00-AC9D-52CAD74E8F5E}_is1';
+    try {
+      cp.execFileSync('reg', ['query', key], { windowsHide: true, stdio: 'ignore' }); // sem o .exe, nao existe
+      cp.execFileSync('reg', ['add', key, '/v', 'DisplayVersion', '/t', 'REG_SZ', '/d', version, '/f'], { windowsHide: true, stdio: 'ignore' });
+    } catch (e) {}
+  }
+
   // onStatus(texto). Resolve com { restart: bool } (restart = precisa reabrir o Premiere)
   async function apply(info, onStatus) {
     const tmp = path.join(FP.paths.temp, 'update-' + info.version);
@@ -105,6 +114,7 @@
       try { copyDir(FP.paths.backup, dst); } catch (x) {}
       throw new Error('nao consegui trocar os arquivos (voltei para a versao anterior)');
     }
+    syncWindows(info.version);
     rmrf(tmp);
     return { restart: restart };
   }

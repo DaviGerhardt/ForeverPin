@@ -1,21 +1,51 @@
+# Em claude/** so monta e testa; publica apenas na main
 name: Publicar versao
 
 on:
   push:
-    branches: [main]
-    paths: ['extension/**', 'release/**', 'latest.json', '.github/workflows/release.yml']
+    branches: [main, 'claude/**']
+    paths: ['extension/**', 'release/**', 'test/**', 'latest.json', '.github/workflows/release.yml']
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inno Setup
+        shell: bash
+        run: test -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" || choco install innosetup -y --no-progress
+      - name: Montar o instalador
+        shell: bash
+        run: node release/build-setup.js 0.0.9 && node release/build-setup.js
+      - name: Instalar, atualizar e desinstalar
+        run: node test/instalador.js
+      - name: Fotos das telas
+        shell: powershell
+        run: ./test/tela.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: instalador
+          path: |
+            out/ForeverPin-Setup-v*.exe
+            out/telas
+            !out/ForeverPin-Setup-v0.0.9.exe
+          retention-days: 7
+
   release:
+    needs: instalador
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -28,7 +58,13 @@ jobs:
         id: build
         run: ./release/build.sh
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: instalador
+          path: out
+
       - name: Publicar a versao (Releases)
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           VER: ${{ steps.build.outputs.version }}
@@ -43,11 +79,13 @@ jobs:
           $notes
 
           ### Como instalar
-          Baixe o **ForeverPin-v$VER.zip** aqui embaixo, em *Assets*, extraia e de dois cliques no **Instalar.bat**.
-          Depois abra o Premiere: **Janela > Extensoes > ForeverPin**.
+          1. Baixe o **ForeverPin-Setup-v$VER.exe** aqui embaixo, em *Assets*, e dê dois cliques.
+             Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** > **Executar assim mesmo**.
+          2. No Premiere: **Janela > Extensões > ForeverPin**. Se ele não aparecer, feche e abra o Premiere.
 
-          Ja tem o ForeverPin? Ele se atualiza sozinho: clique no aviso no topo do painel.
+          Já tem o ForeverPin? Ele se atualiza sozinho: clique no aviso no topo do painel, ou rode este instalador por cima.
+          (O .zip é só o pacote que o painel usa para se atualizar.)
 
           by revmpt
           NOTES
-          gh release create "$tag" "out/ForeverPin-v$VER.zip" --title "ForeverPin $VER" --notes-file notes.md
+          gh release create "$tag" "out/ForeverPin-Setup-v$VER.exe" "out/ForeverPin-v$VER.zip" --target "$GITHUB_SHA" --title "ForeverPin $VER" --notes-file notes.md

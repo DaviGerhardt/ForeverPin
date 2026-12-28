@@ -6,9 +6,12 @@ Arraste imagens e vídeos direto para a timeline, ou insira na agulha com o bot�
 by revmpt · uso pessoal
 
 ## Instalar
-1. Baixe o `ForeverPin-vX.zip` em [Releases](https://github.com/DaviGerhardt/ForeverPin/releases/latest) e extraia.
-2. Feche o Premiere e dê dois cliques em **Instalar.bat**.
-3. No Premiere: **Janela › Extensões › ForeverPin**.
+1. Baixe o `ForeverPin-Setup-vX.exe` em [Releases](https://github.com/DaviGerhardt/ForeverPin/releases/latest) e dê dois cliques.
+   Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações › Executar assim mesmo**.
+2. No Premiere: **Janela › Extensões › ForeverPin**. Se ele não aparecer, feche e abra o Premiere.
+
+Já tem o ForeverPin? Rode o instalador por cima: login, histórico e ajustes ficam.
+O `ForeverPin-vX.zip` é o pacote que o próprio painel usa para se atualizar.
 
 Sem Creative Cloud, sem loja: o instalador só copia a pasta para
 `%APPDATA%\Adobe\CEP\extensions\ForeverPin` e libera extensões não assinadas (`PlayerDebugMode`).
@@ -31,7 +34,8 @@ Dados locais ficam em `%APPDATA%\ForeverPin` (configurações, sessão, perfil d
 
 ## Publicar uma versão
 Aumente a versão em `extension/CSXS/manifest.xml` (os dois `Version`) e em `latest.json` (com as novidades) e faça push na `main`.
-A Action monta o `.zip` e cria o Release.
+A Action monta o instalador e o `.zip`, testa no Windows (instalar, atualizar, desinstalar) e cria o Release.
+Em ramos `claude/**` ela só testa. As imagens do instalador saem de `node release/arte.js`.
 
 ## Depurar
 Com o painel aberto no Premiere, abra `http://localhost:8095` no navegador para ver o console.
