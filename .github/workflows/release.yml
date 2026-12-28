@@ -30,6 +30,7 @@ jobs:
         shell: powershell # o PowerShell 7 atrapalharia o Expand-Archive do atualizador
         run: node test/instalador.js
       - name: Fotos das telas
+        if: always()
         shell: powershell
         run: ./test/tela.ps1
       - name: Fotos no log
