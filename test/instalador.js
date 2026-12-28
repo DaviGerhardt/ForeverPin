@@ -36,7 +36,7 @@ const uninstall = async (a) => { const r = run(path.join(UN, 'unins000.exe'), a)
 
   // a atualizacao pelo painel tambem acerta a versao nos Aplicativos do Windows (e pode trazer arquivo novo)
   global.window = { FP: { version: NEW, node: { fs, path, cp, require }, mkdirp: (d) => fs.mkdirSync(d, { recursive: true }), paths: { temp: path.join(process.env.TEMP, 'fp-teste'), backup: path.join(APPDATA, 'ForeverPin/backup'), extension: EXT } } };
-  const FP = window.FP, zip = path.join(process.env.TEMP, 'fp.zip'), pk = path.join(process.env.TEMP, 'fp-pk');
+  const FP = window.FP, zip = path.join(OUT, 'fp.zip'), pk = path.join(OUT, 'fp-pk');
   fs.cpSync(EXT, path.join(pk, 'ForeverPin'), { recursive: true }); put(path.join(pk, 'ForeverPin/js/novo.js'));
   cp.execFileSync('powershell.exe', ['-NoProfile', '-Command', `Compress-Archive -Path '${pk}\\ForeverPin' -DestinationPath '${zip}' -Force`]);
   FP.download = async (u, d) => fs.copyFileSync(zip, d);
