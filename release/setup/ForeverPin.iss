@@ -55,7 +55,7 @@ pt.SetupWindowTitle=Instalar o ForeverPin
 pt.WelcomeLabel1=Bem-vindo ao ForeverPin
 pt.WelcomeLabel2=Seu feed do Pinterest, dentro do Premiere Pro.%n%nVamos colocar o ForeverPin {#AppVer} no seu Premiere.
 pt.WizardReady=Pronto para instalar
-pt.ReadyLabel1=Confira e clique em Instalar.
+pt.ReadyLabel1=Falta só um clique.
 pt.ReadyLabel2a=Confira e clique em Instalar.
 pt.ReadyLabel2b=Confira e clique em Instalar.
 pt.ButtonNext=&Avançar >
@@ -312,6 +312,6 @@ function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoType
 begin
   Result := 'ForeverPin {#AppVer}' + NewLine + NewLine +
     'Onde aparece no Premiere:' + NewLine + Space + 'Janela › Extensões › ForeverPin' + NewLine + NewLine +
-    'Pasta do plugin:' + NewLine + Space + ExpandConstant('{app}') + NewLine + NewLine +
-    'Pode instalar com o Premiere aberto. Seus projetos e suas mídias não são tocados.';
+    'Pasta do plugin:' + NewLine + Space + '%APPDATA%\Adobe\CEP\extensions\ForeverPin' + NewLine + NewLine +
+    'Pode instalar com o Premiere aberto.' + NewLine + 'Seus projetos e suas mídias não são tocados.';
 end;
