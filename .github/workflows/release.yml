@@ -26,9 +26,13 @@ jobs:
       - name: Montar o instalador
         shell: bash
         run: node release/build-setup.js 0.0.9 && node release/build-setup.js
+      - name: Diag
+        shell: powershell
+        run: ./test/diag.ps1
       - name: Instalar, atualizar e desinstalar
         run: node test/instalador.js
       - name: Fotos das telas
+        if: always()
         shell: powershell
         run: ./test/tela.ps1
       - name: Fotos no log
