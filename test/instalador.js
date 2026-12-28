@@ -15,8 +15,8 @@ const manifest = () => (/ExtensionBundleVersion="([^"]+)"/.exec(fs.readFileSync(
 const files = (d, b) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(path.join(d, e.name), path.join(b || '', e.name)) : [path.join(b || '', e.name)]);
 let bad = 0; const ok = (c, t, x) => { if (!c) bad++; console.log((c ? '  ok  ' : 'FALHA ') + t + (x !== undefined ? '  [' + x + ']' : '')); };
 const resto = (d) => has(d) ? [d].concat(files(d)) : [];
-// o desinstalador apaga a si mesmo um instante depois de terminar
-const uninstall = async (a) => { const r = run(path.join(UN, 'unins000.exe'), a); for (let i = 0; i < 40 && has(UN); i++) await new Promise((z) => setTimeout(z, 250)); return r; };
+// o desinstalador devolve o controle antes de terminar: espera ate sair tudo (ou 15 segundos)
+const uninstall = async (a, some) => { const r = run(path.join(UN, 'unins000.exe'), a); for (let i = 0; i < 60 && [UN, EXT].concat(some || []).some(has); i++) await new Promise((z) => setTimeout(z, 250)); return r; };
 
 (async () => {
   const dados = ['session.json', 'config.json', 'historico.json', 'usados.json'].map((f) => path.join(APPDATA, 'ForeverPin', f));
@@ -51,7 +51,7 @@ const uninstall = async (a) => { const r = run(path.join(UN, 'unins000.exe'), a)
   ok(!has(cache), 'cache apagado');
   ok(intacto(), 'login, historico, ajustes, midias e outros plugins continuam');
   const pos = run(path.join(OUT, `ForeverPin-Setup-v${NEW}.exe`)), un = resto(UN).slice(1).join(' ');
-  const saiu2 = await uninstall(['/LIMPAR=1']);
+  const saiu2 = await uninstall(['/LIMPAR=1'], path.join(APPDATA, 'ForeverPin'));
   ok(!has(path.join(APPDATA, 'ForeverPin')) && has(midia) && has(vizinho), 'apagando o login a pedido, as midias ficam', [pos, un, saiu2].concat(resto(path.join(APPDATA, 'ForeverPin')), has(midia), has(vizinho)).join(' '));
   console.log(bad ? bad + ' falha(s)' : 'tudo certo'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.log('FALHA', e); process.exit(1); });
