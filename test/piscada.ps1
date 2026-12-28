@@ -25,8 +25,8 @@ public class P {
   static string Julgar(string nome, List<byte[]> fotos, int w, int ox, int oy, byte[][] q, int s, double tol, string pasta) {
     int cur = -1, ruins = 0, trocas = 0; double pior = 0; var vistos = new HashSet<int>();
     for (int f = 0; f < fotos.Count; f++) { double m = 1e9; int qual = 0;
-      // a animacao so anda para a frente: vale o quadro atual ou um dos proximos
-      for (int k = 0; k < (cur < 0 ? 60 : 17); k++) { int i = ((cur < 0 ? 0 : cur) + k) % 60; double d = Dif(fotos[f], w, ox, oy, q[i], s, m); if (d < m) { m = d; qual = i; } }
+      // a animacao so anda para a frente: vale o quadro atual ou um dos proximos (no icone, 20 quadros seguidos sao iguais)
+      for (int k = 0; k < (cur < 0 ? 60 : 26); k++) { int i = ((cur < 0 ? 0 : cur) + k) % 60; double d = Dif(fotos[f], w, ox, oy, q[i], s, m); if (d < m) { m = d; qual = i; } }
       if (m > tol) { double z = Math.Min(Mistura(fotos[f], w, ox, oy, q[qual], q[(qual + 1) % 60], s), Mistura(fotos[f], w, ox, oy, q[(qual + 59) % 60], q[qual], s)); if (z <= tol) { trocas++; continue; } }
       if (m > pior) pior = m;
       if (m <= tol) { cur = qual; vistos.Add(qual); continue; }
